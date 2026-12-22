@@ -4,11 +4,14 @@
   "private": true,
   "description": "AI 추천 신문: 이번 주 AI들이 추천을 바꾼 브랜드를 신문 한 부로 읽는 서비스",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "fetch": "node scripts/fetch.js",
     "sample": "node scripts/sample.js",
     "build": "node scripts/build.js",
-    "test": "node --test"
+    "test": "node --test",
+    "cards": "node scripts/cards.js"
   }
 }

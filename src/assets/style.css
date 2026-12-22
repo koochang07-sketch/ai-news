@@ -23,7 +23,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .story a { text-decoration: none; } .story a:hover { text-decoration: underline; }
 .lead { grid-column: span 2; grid-row: span 2; padding-left: 0; border-left: 0; }
 .lead h2 { font: 400 clamp(34px, 4.6vw, 56px)/1.18 'Song Myung', serif; margin: 8px 0 14px; }
-.lead p:last-of-type { font-size: 19px; }
+.lead p:not(.kind):not(.from) { font-size: 19px; }
 .five { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); } .five li { display: flex; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--hair); } .five li:last-child { border: 0; } .five li span:nth-child(2) { flex: 1; }
 .story:nth-child(4n+6) { border-left: 0; padding-left: 0; }
 .kind { color: var(--red); font-weight: 700; font-size: 15px; margin: 0; }
@@ -52,3 +52,5 @@ small { display: block; color: var(--soft); font-weight: 400; font-size: 14px; }
 footer { border-top: 1px solid var(--line); padding-top: 14px; padding-bottom: 40px; font-size: 15px; color: var(--soft); } footer p { margin: 0 0 6px; } footer strong { color: var(--ink); }
 @media (max-width: 900px) { .front { grid-template-columns: 1fr 1fr; } .story:nth-child(n+2) { padding-left: 18px; border-left: 1px solid var(--hair); } .story:nth-child(even) { padding-left: 0; border-left: 0; } .columns { grid-template-columns: 1fr; } .columns > section, .columns > section:last-child { padding: 20px 0; border-left: 0; border-bottom: 1px solid var(--hair); } }
 @media (max-width: 600px) { .mast { grid-template-columns: 1fr 1fr; gap: 4px 12px; padding-top: 16px; } .name { grid-column: 1 / -1; grid-row: 1; font-size: 14.5vw; } .front { display: block; } .story, .story:nth-child(n+2) { padding: 16px 0; border-left: 0; } .index ul { columns: 1; } .intro { font-size: 18px; } }
+
+.story .from { margin: 8px 0 0; font-size: 14px; } .from a { color: inherit; }

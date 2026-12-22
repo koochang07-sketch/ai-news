@@ -38,6 +38,7 @@
 npm test
 npm run sample && npm run build -- --sample   # 키 없이, 지어낸 예시 자료로
 GENRANK_API_KEY=... npm run fetch && SITE_URL=https://주소 npm run build
+npm run cards   # 공유 이미지. 크롬이 필요하다 (CHROME=실행 파일 경로)
 ```
 
 ## 사용한 AI 도구

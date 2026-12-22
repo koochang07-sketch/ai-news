@@ -8,7 +8,31 @@ const day = (iso) => {
 };
 const source = (key) => key.startsWith('sample-') ? 'https://www.genrank.com/ko-kr' : `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
 
-function layout({ site, issue, base, path, title, description, body, type = 'website', data }) {
+export const cardPath = (week, key = 'front') => `cards/${week}/${encodeURIComponent(key)}.png`;
+
+// 공유 이미지로 찍을 1200x630 화면. scripts/cards.js가 크롬으로 찍는다.
+export function cardHtml({ issue, kind, title, rows = [] }) {
+  return `<!doctype html><html lang="ko"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;padding:34px 56px;background:#f1f2ed;color:#17211c;font:400 27px/1.45 'Gowun Batang',serif;word-break:keep-all}
+header{display:flex;justify-content:space-between;align-items:end;border-bottom:5px solid;padding-bottom:14px}
+header b{font:400 50px/1 'Song Myung',serif}
+.kind{margin-top:28px;color:#b3261e;font-weight:700}
+h1{font:400 58px/1.2 'Song Myung',serif;margin:6px 0 20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+ol{list-style:none;padding:0;border-top:1px solid #8a938c}
+li{padding:7px 0;border-bottom:1px solid #c5cac3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li b{display:inline-block;width:44px}
+footer{position:absolute;right:56px;bottom:20px;font-size:21px}
+</style>
+<header><b>${NAME}</b><span>${day(issue.week)}</span></header>
+<p class="kind">${esc(kind)}</p><h1>${esc(title)}</h1>
+<ol>${rows.slice(0, 3).map((r) => `<li><b>${r.rank}</b>${esc(r.name)}</li>`).join('')}</ol>
+<footer>출처: GenRank.com</footer></html>`;
+}
+
+function layout({ site, issue, base, path, title, description, body, type = 'website', data, card = cardPath(issue.week) }) {
   const url = site ? `${site}/${path}` : '';
   return `<!doctype html>
 <html lang="ko">
@@ -21,7 +45,11 @@ function layout({ site, issue, base, path, title, description, body, type = 'web
 <meta property="og:site_name" content="${NAME}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-${url ? `<link rel="canonical" href="${esc(url)}">\n<meta property="og:url" content="${esc(url)}">\n<link rel="alternate" type="application/rss+xml" title="${NAME}" href="${esc(site)}/feed.xml">` : ''}
+${url ? `<link rel="canonical" href="${esc(url)}">\n<meta property="og:url" content="${esc(url)}">\n<link rel="alternate" type="application/rss+xml" title="${NAME}" href="${esc(site)}/feed.xml">
+<meta property="og:image" content="${esc(site)}/${card}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">` : ''}
 ${issue.sample ? '<meta name="robots" content="noindex">' : ''}
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,6 +82,7 @@ const story = (s, base, week, size, extra = '') => `<article class="story ${size
 <p class="kind">${esc(s.kind)}</p>
 <h2><a href="${base}${week}/${encodeURIComponent(s.key)}/">${esc(s.title)}</a></h2>
 <p>${esc(s.body)}</p>${extra}
+<p class="from"><a href="${source(s.key)}">GenRank.com 원본</a></p>
 </article>`;
 
 const topFive = (s) => `<ol class="five">${s.rankings.slice(0, 5).map((r) => `<li><b>${r.rank}</b><span>${esc(r.name)}</span>${change(r, moves(s).comparable)}</li>`).join('')}</ol>`;
@@ -146,6 +175,7 @@ ${domains.map((d) => `<li><span>${esc(d.domain)}</span><i style="width:${Math.ro
 </main>`;
   return layout({
     site, issue, base, path, body, type: 'article',
+    card: cardPath(issue.week, s.key),
     title: `${s.name} AI 추천 순위 ${day(issue.week)}호 | ${NAME}`,
     description: share,
     data: { '@context': 'https://schema.org', '@type': 'Article', headline: lead?.title ?? s.name, datePublished: issue.week, isBasedOn: source(s.key), publisher: { '@type': 'Organization', name: NAME } },
