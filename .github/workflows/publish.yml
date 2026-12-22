@@ -1,0 +1,61 @@
+name: 신문 내기
+on:
+  schedule:
+    - cron: '20 22 * * 0,1' # 한국 시간 월·화 07:20. 월요일에 측정이 덜 끝났으면 화요일에 다시 읽는다.
+  push:
+    branches: [main]
+    paths: [data/refresh.txt] # 이 파일의 날짜를 고쳐 올리면 바로 새로 읽는다.
+  workflow_dispatch:
+concurrency:
+  group: publish
+jobs:
+  fetch:
+    name: 자료 읽기
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: 이번 주 자료 읽기
+        run: npm run fetch
+        env:
+          GENRANK_API_KEY: ${{ secrets.GEN_RANK_APIKEY || secrets.GENRANK_API_KEY }}
+          MAX_SECTIONS: 48 # 참가자 한도(분당 30회, 하루 1,000회) 기준
+          GENRANK_PER_MINUTE: 25
+      - name: 이번 호 자료 저장
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/issues
+          git diff --cached --quiet || (git commit -m "자료: 이번 호" && git push)
+  deploy:
+    name: 내보내기
+    needs: fetch
+    if: ${{ !github.event.repository.private }} # 비공개 저장소에서는 자료만 읽고 멈춘다.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
