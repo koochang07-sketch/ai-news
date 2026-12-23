@@ -153,7 +153,7 @@ test('위키백과 1위가 AI 1위와 다르고 문서가 6개 이상일 때만 
     key: 'x', name: '한국 영화', methodology: '7.2', previousMethodology: '7.2', previous: [], domains: [], matrix: { surfaces: [], rows: [] },
     rankings: [1, 2, 3, 4, 5, 6].map((rank) => ({ id: `${rank}`, name: `영화${rank}`, rank, previous_rank: rank })),
   };
-  const rows = [3, 1, 2, 4, 5, 6].map((rank, i) => ({ name: `영화${rank}`, title: `영화${rank}`, rank, views: 100 - i }));
+  const rows = [3, 1, 2, 4, 5, 6].map((rank, i) => ({ name: `영화${rank}`, title: `영화${rank}`, rank, views: 200 - i }));
   const kinds = (wiki) => storiesFor({ ...section, wiki }).map((s) => s.kind);
   assert.ok(kinds({ rows }).includes('AI와 사람'));
   assert.ok(!kinds({ rows: rows.slice(0, 5) }).includes('AI와 사람'));

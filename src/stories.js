@@ -79,9 +79,9 @@ export function storiesFor(section) {
 
   const read = section.wiki?.rows;
   const own = read?.find((r) => r.rank === first?.rank);
-  if (enough(read) && own && read[0].rank !== 1) add('AI와 사람', 90 + Math.min(read[0].rank, 20),
-    `${section.name}, AI는 ${first.name} 사람들은 ${read[0].name}`,
-    `AI 추천 1위는 ${first.name}. 그 앞 7일 동안 한국어 위키백과에서 가장 많이 읽힌 문서는 AI 순위 ${read[0].rank}위 ${read[0].name}입니다(조회 ${read[0].views.toLocaleString('ko')}회, ${first.name} ${own.views.toLocaleString('ko')}회).`);
+  if (enough(read) && own && read[0].rank !== 1 && read[0].views >= 100) add('AI와 사람', 90 + Math.min(read[0].rank, 20),
+    `${section.name}, AI는 ${first.name}, 사람들은 ${read[0].name}`,
+    `AI 추천 1위는 ${first.name}. 한국어 위키백과 문서가 확인된 ${read.length}개 가운데 그 앞 7일 동안 가장 많이 읽힌 것은 AI 순위 ${read[0].rank}위 ${read[0].name}입니다(조회 ${read[0].views.toLocaleString('ko')}회, ${first.name} ${own.views.toLocaleString('ko')}회).`);
 
   const d = [...section.domains].sort((x, y) => y.responses - x.responses)[0];
   if (d) add('AI가 읽은 곳', 20,
