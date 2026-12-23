@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: [data/refresh.txt] # 이 파일의 날짜를 고쳐 올리면 바로 새로 읽는다.
   workflow_dispatch:
+    inputs:
+      fetch:
+        description: GenRank 자료를 새로 읽기
+        type: boolean
+        default: true
 concurrency:
   group: publish
 jobs:
@@ -21,6 +26,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm test
       - name: 이번 주 자료 읽기
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.fetch }}
         run: npm run fetch
         env:
           GENRANK_API_KEY: ${{ secrets.GEN_RANK_APIKEY || secrets.GENRANK_API_KEY }}

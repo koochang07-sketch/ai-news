@@ -22,14 +22,21 @@ const VIEWS = 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/k
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shift = (day, days) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 
-async function read(url, fetchImpl) {
-  const res = await fetchImpl(url, {
-    headers: { 'User-Agent': 'ai-chucheon-sinmun/1.0 (weekly static site build)' },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (res.status === 404) return null; // 조회 기록이 없는 문서
-  if (!res.ok) throw new Error(`위키백과 ${res.status}`);
-  return res.json();
+// 잠시 쉬라는 답(429)이 오면 서버가 알려 준 만큼 기다렸다 다시 읽는다.
+async function read(url, fetchImpl, wait) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetchImpl(url, {
+      headers: { 'User-Agent': 'ai-chucheon-sinmun/1.0 (weekly static site build)' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (res.status === 404) return null; // 조회 기록이 없는 문서
+    if (res.ok) return res.json();
+    const after = Number(res.headers?.get('retry-after')) || 0;
+    if ((res.status !== 429 && res.status < 500) || attempt === 4 || after > 120) {
+      throw new Error(`${new URL(url).host} ${res.status}, 다시 읽기까지 ${after || '모름'}초`);
+    }
+    await wait(Math.max(after, 10 * attempt) * 1000);
+  }
 }
 
 // 이름 → 문서 제목. 동음이의 문서와 분류가 맞지 않는 문서는 뺀다.
@@ -44,7 +51,7 @@ async function articles(names, pattern, fetchImpl, wait) {
       prop: 'categories|pageprops', ppprop: 'disambiguation', cllimit: 'max', clshow: '!hidden',
       titles: names.join('|'), ...more,
     });
-    const body = await read(url, fetchImpl);
+    const body = await read(url, fetchImpl, wait);
     for (const r of [...(body.query?.normalized ?? []), ...(body.query?.redirects ?? [])]) alias.set(r.from, r.to);
     for (const p of body.query?.pages ?? []) {
       const old = pages.get(p.title) ?? { categories: [] };
@@ -84,7 +91,7 @@ export async function fetchWiki(issue, { fetchImpl = fetch, wait = sleep, log = 
         if (!title || seen.has(title)) continue;
         seen.add(title);
         const range = `${from.replaceAll('-', '')}/${to.replaceAll('-', '')}`;
-        const body = await read(`${VIEWS}/${encodeURIComponent(title.replaceAll(' ', '_'))}/daily/${range}`, fetchImpl);
+        const body = await read(`${VIEWS}/${encodeURIComponent(title.replaceAll(' ', '_'))}/daily/${range}`, fetchImpl, wait);
         const views = (body?.items ?? []).reduce((sum, i) => sum + i.views, 0);
         if (views) rows.push({ name: r.name, title, rank: r.rank, views });
         await wait(100);
