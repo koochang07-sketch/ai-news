@@ -41,6 +41,7 @@ for (const [i, issue] of issues.entries()) {
 }
 await write('archive/index.html', archivePage({ site, issues, base: '../', path: 'archive/', issue: issues[0] }));
 await cp(new URL('src/assets/', root), new URL('assets/', out), { recursive: true });
+await cp(new URL('src/demo/', root), new URL('demo/', out), { recursive: true });
 if (site) {
   await write('sitemap.xml', sitemap(site, [['', issues[0].week], ...urls]));
   await write('robots.txt', robots(site));
