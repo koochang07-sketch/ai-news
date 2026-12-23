@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, fetchIssue, pickCategories, trim } from '../src/api.js';
 import { agreement, frontPage, moves, storiesFor } from '../src/stories.js';
+import { fetchWiki } from '../src/wiki.js';
 import { issuePage, sectionPage } from '../src/pages.js';
 
 const r = (id, rank, previous_rank) => ({ id, slug: id, name: id, rank, score: 100 - rank, previous_rank });
@@ -117,4 +118,44 @@ test('한 업종을 못 읽어도 나머지로 신문을 만든다', async () =>
   const issue = await fetchIssue(client);
   assert.deepEqual(issue.sections.map((s) => s.key), ['b']);
   assert.deepEqual(issue.skipped, ['a']);
+});
+
+const wikiFetch = (pages, views) => async (url) => {
+  const u = String(url);
+  if (u.includes('w/api.php')) return { ok: true, status: 200, json: async () => ({ query: pages }) };
+  const title = decodeURIComponent(u.split('/user/')[1].split('/')[0]);
+  return views[title] ? { ok: true, status: 200, json: async () => ({ items: [{ views: views[title] }, { views: 1 }] }) } : { ok: false, status: 404 };
+};
+
+test('위키백과는 분류가 맞는 문서만 세고 동음이의 문서는 뺀다', async () => {
+  const names = ['파묘', '하녀', '밀양', '없는 영화'];
+  const issue = { week: '2026-12-20', sections: [{ key: 'content-film-korean', name: '한국 영화', rankings: names.map((name, i) => ({ name, rank: i + 1 })) }] };
+  const pages = { pages: [
+    { title: '파묘', categories: [{ title: '분류:2024년 영화' }] },
+    { title: '하녀', pageprops: { disambiguation: '' }, categories: [{ title: '분류:영화' }] },
+    { title: '밀양', categories: [{ title: '분류:경상남도의 도시' }] },
+    { title: '없는 영화', missing: true },
+  ] };
+  const wiki = await fetchWiki(issue, { fetchImpl: wikiFetch(pages, { 파묘: 10, 하녀: 5, 밀양: 9 }), wait: async () => {} });
+  assert.deepEqual(wiki.sections['content-film-korean'], [{ name: '파묘', title: '파묘', rank: 1, views: 11 }]);
+  assert.equal(wiki.from, '2026-12-13');
+  assert.equal(wiki.to, '2026-12-19');
+});
+
+test('위키백과를 못 읽으면 비교를 싣지 않는다', async () => {
+  const issue = { week: '2026-12-20', sections: [{ key: 'content-film-korean', name: '한국 영화', rankings: [{ name: '파묘', rank: 1 }] }] };
+  const wiki = await fetchWiki(issue, { fetchImpl: async () => ({ ok: false, status: 503 }), wait: async () => {} });
+  assert.deepEqual(wiki.sections, {});
+});
+
+test('위키백과 1위가 AI 1위와 다르고 문서가 6개 이상일 때만 기사로 쓴다', () => {
+  const section = {
+    key: 'x', name: '한국 영화', methodology: '7.2', previousMethodology: '7.2', previous: [], domains: [], matrix: { surfaces: [], rows: [] },
+    rankings: [1, 2, 3, 4, 5, 6].map((rank) => ({ id: `${rank}`, name: `영화${rank}`, rank, previous_rank: rank })),
+  };
+  const rows = [3, 1, 2, 4, 5, 6].map((rank, i) => ({ name: `영화${rank}`, title: `영화${rank}`, rank, views: 100 - i }));
+  const kinds = (wiki) => storiesFor({ ...section, wiki }).map((s) => s.kind);
+  assert.ok(kinds({ rows }).includes('AI와 사람'));
+  assert.ok(!kinds({ rows: rows.slice(0, 5) }).includes('AI와 사람'));
+  assert.ok(!kinds(undefined).includes('AI와 사람'));
 });

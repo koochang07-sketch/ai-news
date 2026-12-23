@@ -9,6 +9,7 @@
   },
   "scripts": {
     "fetch": "node scripts/fetch.js",
+    "wiki": "node scripts/wiki.js",
     "sample": "node scripts/sample.js",
     "build": "node scripts/build.js",
     "test": "node --test",

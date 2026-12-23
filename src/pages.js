@@ -1,3 +1,4 @@
+import { enough } from './wiki.js';
 import { agreement, moves, storiesFor } from './stories.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -63,7 +64,8 @@ ${issue.sample ? '<p class="sample">예시 자료로 만든 화면입니다. 브
 ${body}
 <footer>
 <p><strong>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></strong> · 측정 주 ${day(issue.week)} 시작</p>
-<p>AI 답변에 브랜드가 얼마나 나왔는지를 셉니다. 품질이나 판매 순위가 아닙니다. 기사 문장은 정해진 틀에 측정값을 넣어 만들며, 협찬이나 광고가 없습니다.</p>
+<p>AI 답변에 브랜드가 얼마나 나왔는지를 셉니다. 품질이나 판매 순위가 아닙니다. 기사 문장은 정해진 틀에 측정값을 넣어 만들며, 협찬이나 광고가 없습니다. 이 사이트의 코드와 디자인은 AI 도구 Claude로 만들었습니다.</p>
+${issue.skipped?.length ? `<p>이번 호에는 업종 ${issue.skipped.length}개의 자료를 읽지 못해 싣지 않았습니다.</p>` : ''}
 <p><a href="${base}archive/">지난 호 보기</a></p>
 </footer>
 <script src="${base}assets/app.js" defer></script>
@@ -87,6 +89,14 @@ const story = (s, base, week, size, extra = '') => `<article class="story ${size
 
 const topFive = (s) => `<ol class="five">${s.rankings.slice(0, 5).map((r) => `<li><b>${r.rank}</b><span>${esc(r.name)}</span>${change(r, moves(s).comparable)}</li>`).join('')}</ol>`;
 
+// 1면의 브랜드 찾기가 읽는 파일. 지면에 이미 나온 30위까지만 담는다.
+export const brandIndex = (issue) => JSON.stringify(issue.sections.map((s) => ({
+  key: s.key,
+  name: s.name,
+  compared: moves(s).comparable,
+  brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank]),
+})));
+
 export function issuePage({ site, issue, number, stories, base, path }) {
   const [lead, ...rest] = stories;
   const changed = issue.sections.filter((s) => moves(s).comparable && s.rankings[0]?.previous_rank > 1).length;
@@ -97,6 +107,11 @@ export function issuePage({ site, issue, number, stories, base, path }) {
   const body = `${masthead({ issue, number, base })}
 <main id="main">
 <p class="intro">${intro}</p>
+<form class="ask" data-ask="${base}${issue.week}/" role="search">
+<label for="brand">우리 브랜드는 이번 주 몇 위일까요?</label>
+<div><input id="brand" type="search" autocomplete="off" placeholder="브랜드 이름"><button>순위 보기</button></div>
+<div data-answer aria-live="polite"></div>
+</form>
 <section class="mine" data-mine aria-live="polite" hidden></section>
 <div class="front">
 ${lead ? story(lead, base, issue.week, 'lead', topFive(issue.sections.find((s) => s.key === lead.key))) : ''}
@@ -104,7 +119,7 @@ ${rest.map((s) => story(s, base, issue.week, '')).join('\n')}
 </div>
 <section class="index" aria-labelledby="index-title">
 <h2 id="index-title">업종별 지면</h2>
-<label for="find">업종이나 브랜드 이름으로 찾기</label>
+<label for="find">업종 이름으로 찾기</label>
 <input id="find" type="search" autocomplete="off">
 <p class="none" data-none hidden>이번 호에 없는 이름입니다. 업종 이름으로 다시 찾아보세요.</p>
 <ul data-list>
@@ -131,6 +146,35 @@ const change = (r, comparable) => {
   return '<span class="flat">그대로</span>';
 };
 
+// 브랜드 이름을 넣으면 순위와, AI가 읽은 사이트에서 직접 확인할 일을 보여 준다.
+const check = (s, m) => {
+  const data = {
+    section: s.name,
+    compared: m.comparable,
+    brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank]),
+    sites: [...s.domains].sort((a, b) => b.responses - a.responses).slice(0, 5).map((d) => [d.domain, d.responses]),
+  };
+  return `<form class="ask" data-check>
+<label for="brand">브랜드 이름을 넣으면 순위와 이번 주에 확인할 사이트가 나옵니다</label>
+<div><input id="brand" type="search" autocomplete="off" placeholder="브랜드 이름"><button>확인하기</button></div>
+<div data-answer aria-live="polite"></div>
+<script type="application/json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
+</form>`;
+};
+
+const readers = (s) => {
+  const rows = s.wiki?.rows;
+  if (!enough(rows)) return '';
+  return `<section class="readers" aria-labelledby="t-wiki">
+<h2 id="t-wiki">AI가 꺼낸 이름, 사람들이 읽은 이름</h2>
+<p>AI 추천 30위 안에서 한국어 위키백과 문서가 확인된 ${rows.length}개를 조회수로 다시 줄 세웠습니다.</p>
+<table><thead><tr><th scope="col">조회</th><th scope="col">이름</th><th scope="col">조회수</th><th scope="col">AI 순위</th></tr></thead><tbody>
+${rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}</td><th scope="row"><a href="https://ko.wikipedia.org/wiki/${encodeURIComponent(r.title.replaceAll(' ', '_'))}">${esc(r.name)}</a></th><td>${r.views.toLocaleString('ko')}</td><td>${r.rank}위</td></tr>`).join('\n')}
+</tbody></table>
+<p class="note">조회수: 위키미디어 공개 자료, ${day(s.wiki.from)}부터 ${day(s.wiki.to)}까지. 관심의 한 가지 표시일 뿐 판매나 품질이 아닙니다.</p>
+</section>`;
+};
+
 export function sectionPage({ site, issue, number, section: s, base, path }) {
   const m = moves(s);
   const a = agreement(s);
@@ -146,6 +190,7 @@ export function sectionPage({ site, issue, number, section: s, base, path }) {
 <p class="intro">${esc(lead?.body ?? '지난 호와 순위가 거의 같습니다.')}</p>
 <p class="tools"><button type="button" data-pin="${esc(s.key)}" data-name="${esc(s.name)}">내 업종으로 두기</button>
 <button type="button" data-share="${esc(share)}">이 지면 공유</button></p>
+${check(s, m)}
 <div class="columns">
 <section aria-labelledby="t-rank">
 <h2 id="t-rank">이번 주 순위</h2>
@@ -170,6 +215,7 @@ ${domains.map((d) => `<li><span>${esc(d.domain)}</span><i style="width:${Math.ro
 </ol>` : '<p>인용한 사이트가 없습니다.</p>'}
 </section>
 </div>
+${readers(s)}
 <p><a href="${source(s.key)}">GenRank.com에서 질문과 답변 원문 보기</a></p>
 <p><a href="${base}">1면으로 돌아가기</a></p>
 </main>`;

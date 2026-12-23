@@ -26,11 +26,14 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GEN_RANK_APIKEY || secrets.GENRANK_API_KEY }}
           MAX_SECTIONS: 48 # 참가자 한도(분당 30회, 하루 1,000회) 기준
           GENRANK_PER_MINUTE: 25
+      - name: 위키백과 조회수 읽기
+        continue-on-error: true # 못 읽으면 비교 없이 낸다.
+        run: npm run wiki
       - name: 이번 호 자료 저장
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/issues
+          git add data
           git diff --cached --quiet || (git commit -m "자료: 이번 호" && git push)
   deploy:
     name: 내보내기
