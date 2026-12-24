@@ -1,6 +1,6 @@
 const KEY = 'my-section';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-const save = (v) => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); return true; } catch { return false; } };
+const load = (key = KEY) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const save = (v, key = KEY) => { try { v ? localStorage.setItem(key, JSON.stringify(v)) : localStorage.removeItem(key); return true; } catch { return false; } };
 
 // 업종·브랜드 찾기
 const find = document.querySelector('#find');
@@ -27,7 +27,7 @@ if (box && mine) {
     const p = document.createElement('p');
     const a = document.createElement('a');
     a.href = li.querySelector('a').href;
-    a.textContent = `내 업종 ${mine.name}, 이번 호 ${li.querySelector('.first').textContent}`;
+    a.textContent = `내 업종 ${mine.name}, 이번 주 ${li.querySelector('.first').textContent}`;
     p.append(a);
     box.append(p);
     box.hidden = false;
@@ -36,14 +36,16 @@ if (box && mine) {
 
 const pin = document.querySelector('[data-pin]');
 if (pin) {
+  const store = pin.dataset.store ?? KEY;
+  const what = pin.dataset.what ?? '내 업종';
   const paint = () => {
-    const on = load()?.key === pin.dataset.pin;
+    const on = load(store)?.key === pin.dataset.pin;
     pin.setAttribute('aria-pressed', on);
-    pin.textContent = on ? '내 업종으로 두었습니다' : '내 업종으로 두기';
+    pin.textContent = on ? `${what}으로 두었습니다`.replace('브랜드으로', '브랜드로') : `${what}으로 두기`.replace('브랜드으로', '브랜드로');
   };
   pin.addEventListener('click', () => {
-    const on = load()?.key === pin.dataset.pin;
-    if (save(on ? null : { key: pin.dataset.pin, name: pin.dataset.name })) paint();
+    const on = load(store)?.key === pin.dataset.pin;
+    if (save(on ? null : { key: pin.dataset.pin, name: pin.dataset.name }, store)) paint();
     else pin.textContent = '이 브라우저에는 저장할 수 없습니다';
   });
   paint();
@@ -76,8 +78,8 @@ const el = (tag, text, attrs = {}) => {
 };
 const was = ([, rank, before], compared) => {
   if (!compared) return `${rank}위`;
-  if (before == null) return `${rank}위, 지난 호에는 없던 이름`;
-  return before === rank ? `${rank}위, 지난 호와 같음` : `${rank}위, 지난 호 ${before}위`;
+  if (before == null) return `${rank}위, 지난주에는 없던 이름`;
+  return before === rank ? `${rank}위, 지난주와 같음` : `${rank}위, 지난주 ${before}위`;
 };
 const search = (brands, text) => {
   const q = plain(text);
@@ -91,16 +93,30 @@ if (ask) {
   const input = ask.querySelector('input');
   const answer = ask.querySelector('[data-answer]');
   let file;
+  const root = ask.dataset.root;
+  const read = async () => (file ??= await fetch(`${ask.dataset.ask}brands.json`, { signal: AbortSignal.timeout(10000) }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }));
+
+  // 내 브랜드를 1면 맨 위에
+  const brand = load('my-brand');
+  if (brand && box) {
+    read().catch(() => []).then((list) => {
+      const at = list.flatMap((s) => s.brands.filter((b) => b[3] === brand.key).map((b) => `${s.name} ${was(b, s.compared)}`));
+      const p = el('p');
+      p.append(el('a', `내 브랜드 ${brand.name}${at.length ? `, ${at.join(' / ')}` : file ? ', 이번 주 30위 안에 없음' : ' 지면 보기'}`, { href: `${root}brand/${encodeURIComponent(brand.key)}/` }));
+      box.prepend(p);
+      box.hidden = false;
+    });
+  }
   ask.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) return answer.replaceChildren(el('p', '브랜드 이름을 적어 주세요.'));
     answer.replaceChildren(el('p', '이번 호에서 찾고 있습니다.'));
     try {
-      file ??= await fetch(`${ask.dataset.ask}brands.json`, { signal: AbortSignal.timeout(10000) }).then((r) => {
-        if (!r.ok) throw new Error(r.status);
-        return r.json();
-      });
+      await read();
     } catch {
       return answer.replaceChildren(el('p', '순위 파일을 읽지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'));
     }
@@ -113,7 +129,7 @@ if (ask) {
     const ul = el('ul');
     for (const { s, b } of hits.slice(0, 8)) {
       const li = el('li');
-      li.append(el('a', `${b[0]}, ${s.name}`, { href: `${ask.dataset.ask}${encodeURIComponent(s.key)}/?brand=${encodeURIComponent(b[0])}` }), ` ${was(b, s.compared)}`);
+      li.append(el('a', `${b[0]}, ${s.name}`, { href: b[3] ? `${root}brand/${encodeURIComponent(b[3])}/` : `${ask.dataset.ask}${encodeURIComponent(s.key)}/?brand=${encodeURIComponent(b[0])}` }), ` ${was(b, s.compared)}`);
       ul.append(li);
     }
     answer.replaceChildren(ul);
@@ -134,6 +150,11 @@ if (form) {
     const name = hit?.[0] ?? text;
     const state = hit ? `${name}: ${data.section} ${was(hit, data.compared)}.` : `${name}: 이번 호 ${data.section} 30위 안에 없습니다.`;
     answer.replaceChildren(el('p', state));
+    if (hit?.[3]) {
+      const p = el('p');
+      p.append(el('a', `${name} 지면에서 AI별 답변 수와 주마다의 순위 보기`, { href: `${data.root}brand/${encodeURIComponent(hit[3])}/` }));
+      answer.append(p);
+    }
     if (!data.sites.length) return answer.append(el('p', '이 업종에서는 AI가 인용한 사이트가 없습니다.'));
     answer.append(el('p', `AI가 이 업종에서 많이 인용한 사이트입니다. 눌러서 ${name} 이야기가 있는지 확인하세요.`));
     const ol = el('ol');
@@ -165,4 +186,36 @@ if (form) {
     input.value = asked;
     show();
   }
+}
+
+// 브랜드 지면: 확인한 사이트를 표시해 두고 빠진 곳만 복사한다. 표시는 그 주 자료에만 남는다.
+const todo = document.querySelector('[data-todo]');
+if (todo) {
+  const key = `todo ${todo.dataset.todo}`;
+  const boxes = [...todo.querySelectorAll('input')];
+  const left = todo.querySelector('[data-left]');
+  const copy = todo.querySelector('[data-copy]');
+  const saved = load(key) ?? [];
+  for (const b of boxes) b.checked = saved.includes(b.value);
+  const missing = () => boxes.filter((b) => !b.checked);
+  const paint = () => {
+    const n = missing().length;
+    left.textContent = n ? `${boxes.length}곳 가운데 ${n}곳이 남았습니다.` : '모두 확인했습니다. 다음 주 새 호에서 목록이 바뀔 수 있습니다.';
+    copy.textContent = '빠진 곳만 복사';
+    copy.disabled = !n;
+  };
+  todo.addEventListener('change', () => {
+    save(boxes.filter((b) => b.checked).map((b) => b.value), key);
+    paint();
+  });
+  copy.addEventListener('click', async () => {
+    const lines = missing().map((b) => `- ${b.value}: ${b.closest('li').querySelector('a').href}`);
+    try {
+      await navigator.clipboard.writeText([todo.dataset.title, '소개를 올리거나 고칠 곳', ...lines, location.href].join('\n'));
+      copy.textContent = '복사했습니다';
+    } catch {
+      copy.textContent = '복사하지 못했습니다. 위 목록을 직접 복사해 주세요';
+    }
+  });
+  paint();
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createClient, fetchIssue, pickCategories, trim } from '../src/api.js';
 import { agreement, frontPage, moves, storiesFor } from '../src/stories.js';
 import { fetchWiki } from '../src/wiki.js';
+import { brandPage, calendar, collectBrands, history } from '../src/brands.js';
 import { issuePage, sectionPage } from '../src/pages.js';
 
 const r = (id, rank, previous_rank) => ({ id, slug: id, name: id, rank, score: 100 - rank, previous_rank });
@@ -25,8 +26,8 @@ const section = (over = {}) => ({
 test('1위 교체와 사라진 브랜드를 자료대로 쓴다', () => {
   const s = storiesFor(section());
   const lead = s.find((x) => x.kind === '1위 교체');
-  assert.match(lead.body, /지난 호 4위에서 이번 호 1위/);
-  assert.match(lead.body, /지난 호 1위 A: 이번 호 2위/);
+  assert.match(lead.body, /지난주 4위에서 이번 주 1위/);
+  assert.match(lead.body, /지난주 1위 A: 이번 주 2위/);
   assert.match(s.find((x) => x.kind === '이름이 사라졌다').title, /^G/);
   assert.match(s.find((x) => x.kind === 'AI가 읽은 곳').title, /b\.example/);
 });
@@ -158,4 +159,44 @@ test('위키백과 1위가 AI 1위와 다르고 문서가 6개 이상일 때만 
   assert.ok(kinds({ rows }).includes('AI와 사람'));
   assert.ok(!kinds({ rows: rows.slice(0, 5) }).includes('AI와 사람'));
   assert.ok(!kinds(undefined).includes('AI와 사람'));
+});
+
+const ranked = (n) => Array.from({ length: n }, (_, i) => ({ ...r(`b${i + 1}`, i + 1, i + 1), slug: `이름${i + 1}` }));
+const plainIssue = (week, over = {}) => ({ week, sections: [section({ week, previousWeek: '2026-12-13', rankings: ranked(30), previous: [], matrix: { surfaces: [], rows: [] }, domains: [], ...over })] });
+
+test('브랜드 지면은 10위 안과 기사에 나온 이름만 만든다', () => {
+  assert.deepEqual([...collectBrands([plainIssue('2026-12-20')]).keys()], ranked(10).map((x) => x.id));
+  const rankings = ranked(30);
+  rankings[17].previous_rank = 40;
+  const gone = { ...r('gone', 5, null), slug: '사라진 이름' };
+  const brands = collectBrands([plainIssue('2026-12-20', { rankings, previous: [gone] })]);
+  assert.ok(brands.size <= 12);
+  assert.ok(brands.has('gone'));
+  assert.equal(brands.get('gone').slug, '사라진-이름');
+});
+
+test('브랜드 주소는 새 호가 나와도 그대로이고 순위가 주마다 쌓인다', () => {
+  const old = plainIssue('2026-12-20');
+  const next = plainIssue('2026-12-27', { previousWeek: '2026-12-20', rankings: [{ ...r('other', 1, null), slug: '이름1' }, ...ranked(30).slice(1)], previous: [{ ...r('b1', 1, null), slug: '이름1' }] });
+  const brands = collectBrands([next, old]);
+  assert.equal(brands.get('b1').slug, '이름1');
+  assert.notEqual(brands.get('other').slug, '이름1');
+  assert.deepEqual(history(brands.get('b2')).map((x) => [x.week, x.rank]), [['2026-12-27', 2], ['2026-12-20', 2], ['2026-12-13', 2]]);
+  assert.equal(history(brands.get('b1'))[0].rank, null);
+});
+
+test('브랜드 지면에 원본 링크와 측정 주가 있고 이름의 HTML은 글자로 나온다', () => {
+  const issue = { week: '2026-12-20', sections: [section({ rankings: [{ ...r('x', 1, 2), name: '<b>x' }, r('A', 2, 1)] })] };
+  const brand = collectBrands([issue]).get('x');
+  const html = brandPage({ site: 'https://a.example/ai-news', issue, number: 1, brand, base: '../../' });
+  assert.ok(!html.includes('<b>x'));
+  assert.match(html, /www\.genrank\.com\/ko-kr\/c\/shoes/);
+  assert.match(html, /12월 20일 주 측정/);
+  assert.match(html, /canonical" href="https:\/\/a\.example\/ai-news\/brand\/x\//);
+});
+
+test('달력 알림은 다음 화요일 아침부터 매주이고 줄이 75바이트를 넘지 않는다', () => {
+  const ics = calendar({ url: `https://a.example/${encodeURIComponent('가나다라마바사아자차카타파하')}/`, title: '긴 이름, 확인', week: '2026-12-20' });
+  assert.match(ics, /DTSTART:20261229T000000Z/);
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
 });

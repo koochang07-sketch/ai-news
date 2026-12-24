@@ -3,11 +3,12 @@ import { agreement, moves, storiesFor } from './stories.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const NAME = 'AI 추천 신문';
-const day = (iso) => {
+export const day = (iso) => {
   const d = new Date(`${iso}T00:00:00Z`);
   return `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 };
-const source = (key) => key.startsWith('sample-') ? 'https://www.genrank.com/ko-kr' : `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
+export const md = (iso) => day(iso).replace(/^\d+년 /, '');
+export const source = (key) => key.startsWith('sample-') ? 'https://www.genrank.com/ko-kr' : `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
 
 export const cardPath = (week, key = 'front') => `cards/${week}/${encodeURIComponent(key)}.png`;
 
@@ -33,7 +34,7 @@ footer{position:absolute;right:56px;bottom:20px;font-size:21px}
 <footer>출처: GenRank.com</footer></html>`;
 }
 
-function layout({ site, issue, base, path, title, description, body, type = 'website', data, card = cardPath(issue.week) }) {
+export function layout({ site, issue, base, path, title, description, body, type = 'website', data, card = cardPath(issue.week), week = issue.week }) {
   const url = site ? `${site}/${path}` : '';
   return `<!doctype html>
 <html lang="ko">
@@ -63,7 +64,7 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g
 ${issue.sample ? '<p class="sample">예시 자료로 만든 화면입니다. 브랜드 이름과 숫자는 모두 지어낸 것이며 실제 측정값이 아닙니다.</p>' : ''}
 ${body}
 <footer>
-<p><strong>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></strong> · 측정 주 ${day(issue.week)} 시작</p>
+<p><strong>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></strong> · 측정 주 ${day(week)} 시작</p>
 <p>AI 답변에 브랜드가 얼마나 나왔는지를 셉니다. 품질이나 판매 순위가 아닙니다. 기사 문장은 정해진 틀에 측정값을 넣어 만들며, 협찬이나 광고가 없습니다. 이 사이트의 코드와 디자인은 AI 도구 Claude로 만들었습니다.</p>
 ${issue.skipped?.length ? `<p>이번 호에는 업종 ${issue.skipped.length}개의 자료를 읽지 못해 싣지 않았습니다.</p>` : ''}
 <p><a href="${base}archive/">지난 호 보기</a></p>
@@ -74,7 +75,7 @@ ${issue.skipped?.length ? `<p>이번 호에는 업종 ${issue.skipped.length}개
 `;
 }
 
-const masthead = ({ issue, number, base, tag = 'h1' }) => `<header class="mast">
+export const masthead = ({ issue, number, base, tag = 'h1' }) => `<header class="mast">
 <p class="ear">제${number}호</p>
 <${tag} class="name"><a href="${base}">${NAME}</a></${tag}>
 <p class="ear">${day(issue.week)}</p>
@@ -84,37 +85,67 @@ const story = (s, base, week, size, extra = '') => `<article class="story ${size
 <p class="kind">${esc(s.kind)}</p>
 <h2><a href="${base}${week}/${encodeURIComponent(s.key)}/">${esc(s.title)}</a></h2>
 <p>${esc(s.body)}</p>${extra}
-<p class="from"><a href="${source(s.key)}">GenRank.com 원본</a></p>
+<p class="from"><a href="${source(s.key)}">GenRank.com 원본</a> · ${md(week)} 주 측정</p>
 </article>`;
 
-const topFive = (s) => `<ol class="five">${s.rankings.slice(0, 5).map((r) => `<li><b>${r.rank}</b><span>${esc(r.name)}</span>${change(r, moves(s).comparable)}</li>`).join('')}</ol>`;
+// 브랜드 지면이 있는 이름만 잇는다. links는 브랜드 id → 주소.
+const linked = (r, base, links) => (links.has(r.id) ? `<a href="${base}brand/${encodeURIComponent(links.get(r.id))}/">${esc(r.name)}</a>` : esc(r.name));
+
+export const siteSearch = (domain, name) => `https://www.google.com/search?q=${encodeURIComponent(`site:${domain} ${name}`)}`;
+// 측정한 곳인 GenRank.com은 브랜드가 소개를 올릴 데가 아니므로 할 일에서 뺀다.
+export const checkSites = (s) => s.domains.filter((d) => d.domain !== 'genrank.com').sort((a, b) => b.responses - a.responses).slice(0, 5);
+
+// AI 순서와 사람들이 읽은 순서를 선으로 잇는다. 양쪽에서 앞선 이름 셋씩만 그린다.
+export function crossing(s, base, links = new Map()) {
+  const rows = s.wiki.rows;
+  const byRank = [...rows].sort((a, b) => a.rank - b.rank);
+  const chosen = new Set([...byRank.slice(0, 3), ...rows.slice(0, 3)]);
+  const left = byRank.filter((r) => chosen.has(r));
+  const right = rows.filter((r) => chosen.has(r));
+  const h = left.length * 44;
+  const y = (i) => i * 44 + 22;
+  const name = (r) => linked({ id: s.rankings.find((x) => x.name === r.name)?.id, name: r.name }, base, links);
+  const mark = (r) => (r === rows[0] ? ' class="top"' : '');
+  return `<figure class="cross">
+<div class="heads"><b>AI가 꺼낸 순서</b><b>사람들이 읽은 순서</b></div>
+<div class="lanes"><ol>${left.map((r) => `<li${mark(r)}><b>${r.rank}위</b><span>${name(r)}</span></li>`).join('')}</ol>
+<svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${left.map((r, i) => `<line${mark(r)} x1="0" y1="${y(i)}" x2="100" y2="${y(right.indexOf(r))}"/>`).join('')}</svg>
+<ol>${right.map((r) => `<li${mark(r)}><span>${esc(r.name)}</span><b>${r.views.toLocaleString('ko')}회</b></li>`).join('')}</ol></div>
+<figcaption>왼쪽은 AI 추천 순위, 오른쪽은 한국어 위키백과 조회수(${md(s.wiki.from)}~${md(s.wiki.to)}). 문서가 확인된 ${rows.length}개에서 양쪽 상위 이름만 그렸습니다.</figcaption>
+</figure>`;
+}
+
+const topFive = (s, base, links) => `<ol class="five">${s.rankings.slice(0, 5).map((r) => `<li><b>${r.rank}</b><span>${linked(r, base, links)}</span>${change(r, moves(s).comparable)}</li>`).join('')}</ol>`;
 
 // 1면의 브랜드 찾기가 읽는 파일. 지면에 이미 나온 30위까지만 담는다.
-export const brandIndex = (issue) => JSON.stringify(issue.sections.map((s) => ({
+export const brandIndex = (issue, links = new Map()) => JSON.stringify(issue.sections.map((s) => ({
   key: s.key,
   name: s.name,
   compared: moves(s).comparable,
-  brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank]),
+  brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank, links.get(r.id)]),
 })));
 
-export function issuePage({ site, issue, number, stories, base, path }) {
+export function issuePage({ site, issue, number, stories, base, path, links = new Map() }) {
   const [lead, ...rest] = stories;
   const changed = issue.sections.filter((s) => moves(s).comparable && s.rankings[0]?.previous_rank > 1).length;
   const compared = issue.sections.filter((s) => moves(s).comparable).length;
+  const ais = Math.max(0, ...issue.sections.map((s) => s.matrix.surfaces.length));
+  const leadSection = issue.sections.find((s) => s.key === lead?.key);
   const intro = compared
-    ? `이번 주 AI에게 추천을 물었더니, 지난주와 비교할 수 있는 업종 ${compared}개 가운데 ${changed}개에서 1위가 바뀌었습니다.`
+    ? `이번 주에는 지난주와 비교할 수 있는 업종 ${compared}개 가운데 ${changed}개에서 1위가 바뀌었습니다.`
     : '측정 방식이 바뀐 주라 지난주 순위와 비교하지 않았습니다.';
   const body = `${masthead({ issue, number, base })}
 <main id="main">
-<p class="intro">${intro}</p>
-<form class="ask" data-ask="${base}${issue.week}/" role="search">
+<p class="intro"><strong>AI ${ais}곳에 추천을 물어, 업종 ${issue.sections.length}개에서 지난주와 달라진 이름을 싣는 주간 신문입니다.</strong> ${intro}</p>
+<p class="who">내 브랜드가 AI 답변에 나오는지 챙기는 마케팅 담당자와, 업종 기사를 쓰는 기자가 한 주를 시작하며 봅니다.${site ? ` <a href="${base}weekly.ics">매주 화요일 아침 달력 알림 넣기</a>` : ''}</p>
+<form class="ask" data-ask="${base}${issue.week}/" data-root="${base}" role="search">
 <label for="brand">우리 브랜드는 이번 주 몇 위일까요?</label>
 <div><input id="brand" type="search" autocomplete="off" placeholder="브랜드 이름"><button>순위 보기</button></div>
 <div data-answer aria-live="polite"></div>
 </form>
 <section class="mine" data-mine aria-live="polite" hidden></section>
 <div class="front">
-${lead ? story(lead, base, issue.week, 'lead', topFive(issue.sections.find((s) => s.key === lead.key))) : ''}
+${lead ? story(lead, base, issue.week, 'lead', lead.kind === 'AI와 사람' ? crossing(leadSection, base, links) : topFive(leadSection, base, links)) : ''}
 ${rest.map((s) => story(s, base, issue.week, '')).join('\n')}
 </div>
 <section class="index" aria-labelledby="index-title">
@@ -137,7 +168,7 @@ ${issue.sections.map((s) => {
   });
 }
 
-const change = (r, comparable) => {
+export const change = (r, comparable) => {
   if (!comparable) return '<span class="flat">비교 없음</span>';
   if (r.previous_rank == null) return '<span class="new">새 이름</span>';
   const by = r.previous_rank - r.rank;
@@ -147,12 +178,13 @@ const change = (r, comparable) => {
 };
 
 // 브랜드 이름을 넣으면 순위와, AI가 읽은 사이트에서 직접 확인할 일을 보여 준다.
-const check = (s, m) => {
+const check = (s, m, base, links) => {
   const data = {
     section: s.name,
     compared: m.comparable,
-    brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank]),
-    sites: [...s.domains].sort((a, b) => b.responses - a.responses).slice(0, 5).map((d) => [d.domain, d.responses]),
+    brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank, links.get(r.id)]),
+    root: base,
+    sites: checkSites(s).map((d) => [d.domain, d.responses]),
   };
   return `<form class="ask" data-check>
 <label for="brand">브랜드 이름을 넣으면 순위와 이번 주에 확인할 사이트가 나옵니다</label>
@@ -162,20 +194,23 @@ const check = (s, m) => {
 </form>`;
 };
 
-const readers = (s) => {
+const readers = (s, base, links) => {
   const rows = s.wiki?.rows;
   if (!enough(rows)) return '';
   return `<section class="readers" aria-labelledby="t-wiki">
 <h2 id="t-wiki">AI가 꺼낸 이름, 사람들이 읽은 이름</h2>
 <p>AI 추천 30위 안에서 한국어 위키백과 문서가 확인된 ${rows.length}개를 조회수로 다시 줄 세웠습니다.</p>
-<table><thead><tr><th scope="col">조회</th><th scope="col">이름</th><th scope="col">조회수</th><th scope="col">AI 순위</th></tr></thead><tbody>
+<div class="two">${crossing(s, base, links)}
+<div><table><thead><tr><th scope="col">조회</th><th scope="col">이름</th><th scope="col">조회수</th><th scope="col">AI 순위</th></tr></thead><tbody>
 ${rows.slice(0, 10).map((r, i) => `<tr><td>${i + 1}</td><th scope="row"><a href="https://ko.wikipedia.org/wiki/${encodeURIComponent(r.title.replaceAll(' ', '_'))}">${esc(r.name)}</a></th><td>${r.views.toLocaleString('ko')}</td><td>${r.rank}위</td></tr>`).join('\n')}
 </tbody></table>
-<p class="note">조회수: 위키미디어 공개 자료, ${day(s.wiki.from)}부터 ${day(s.wiki.to)}까지. 관심의 한 가지 표시일 뿐 판매나 품질이 아닙니다.</p>
+<p class="note">조회수: 위키미디어 공개 자료, ${day(s.wiki.from)}부터 ${day(s.wiki.to)}까지. 관심의 한 가지 표시일 뿐 판매나 품질이 아닙니다.</p></div></div>
 </section>`;
 };
 
-export function sectionPage({ site, issue, number, section: s, base, path }) {
+const origin = (s, issue) => `<p class="from"><a href="${source(s.key)}">GenRank.com 원본</a> · ${md(issue.week)} 주 측정</p>`;
+
+export function sectionPage({ site, issue, number, section: s, base, path, links = new Map() }) {
   const m = moves(s);
   const a = agreement(s);
   const stories = storiesFor(s).sort((x, y) => y.weight - x.weight);
@@ -187,17 +222,18 @@ export function sectionPage({ site, issue, number, section: s, base, path }) {
 <main id="main" class="section" data-section="${esc(s.key)}">
 <p class="kind">${esc(s.name)}</p>
 <h1>${esc(lead?.title ?? `${s.name}, 큰 변화 없음`)}</h1>
-<p class="intro">${esc(lead?.body ?? '지난 호와 순위가 거의 같습니다.')}</p>
+<p class="intro">${esc(lead?.body ?? '지난주와 순위가 거의 같습니다.')}</p>
 <p class="tools"><button type="button" data-pin="${esc(s.key)}" data-name="${esc(s.name)}">내 업종으로 두기</button>
 <button type="button" data-share="${esc(share)}">이 지면 공유</button></p>
-${check(s, m)}
+${check(s, m, base, links)}
 <div class="columns">
 <section aria-labelledby="t-rank">
 <h2 id="t-rank">이번 주 순위</h2>
-<table class="rank"><thead><tr><th scope="col">순위</th><th scope="col">브랜드</th><th scope="col">지난 호보다</th></tr></thead><tbody>
-${s.rankings.slice(0, 15).map((r) => `<tr><td>${r.rank}</td><th scope="row">${esc(r.name)}</th><td>${change(r, m.comparable)}</td></tr>`).join('\n')}
+<table class="rank"><thead><tr><th scope="col">순위</th><th scope="col">브랜드</th><th scope="col">지난주보다</th></tr></thead><tbody>
+${s.rankings.slice(0, 15).map((r) => `<tr><td>${r.rank}</td><th scope="row">${linked(r, base, links)}</th><td>${change(r, m.comparable)}</td></tr>`).join('\n')}
 </tbody></table>
-${m.gone.length ? `<h3>20위 안에 있다가 100위 밖으로 나간 이름</h3><p>${m.gone.slice(0, 8).map((r) => `${esc(r.name)}(지난 호 ${r.rank}위)`).join(', ')}</p>` : ''}
+${origin(s, issue)}
+${m.gone.length ? `<h3>지난주 20위 안에 있다가 100위 밖으로 나간 이름</h3><p>${m.gone.slice(0, 8).map((r) => `${linked(r, base, links)}(지난주 ${r.rank}위)`).join(', ')}</p>` : ''}
 </section>
 <section aria-labelledby="t-ai">
 <h2 id="t-ai">AI마다 가장 많이 꺼낸 이름</h2>
@@ -206,16 +242,18 @@ ${m.gone.length ? `<h3>20위 안에 있다가 100위 밖으로 나간 이름</h3
 ${a.favs.map((f) => `<div${f.brands.includes(a.brand) ? ' class="same"' : ''}><dt>${esc(f.ai)}</dt><dd>${esc(f.brands.slice(0, 2).join(', '))}${f.brands.length > 2 ? ` 외 ${f.brands.length - 2}곳` : ''}<small>답변 ${f.cell.trials}건 중 ${f.cell.mentions}건</small></dd></div>`).join('\n')}
 </dl>
 <p class="note">이번 주 상위 ${s.matrix.rows.length}개 브랜드 안에서, 최근 4주 답변을 비교했습니다.</p>
+${origin(s, issue)}
 </section>
 <section aria-labelledby="t-src">
 <h2 id="t-src">AI가 읽은 곳</h2>
 ${domains.length ? `<p>우리 브랜드 이야기가 이 사이트들에 있는지부터 확인해 보세요.</p>
 <ol class="sources">
-${domains.map((d) => `<li><span>${esc(d.domain)}</span><i style="width:${Math.round((d.responses / max) * 100)}%"></i><small>답변 ${d.responses}건</small></li>`).join('\n')}
+${domains.map((d) => `<li><a href="https://${esc(d.domain)}" rel="nofollow noopener">${esc(d.domain)}</a><i style="width:${Math.round((d.responses / max) * 100)}%"></i><small>답변 ${d.responses}건</small></li>`).join('\n')}
 </ol>` : '<p>인용한 사이트가 없습니다.</p>'}
+${origin(s, issue)}
 </section>
 </div>
-${readers(s)}
+${readers(s, base, links)}
 <p><a href="${source(s.key)}">GenRank.com에서 질문과 답변 원문 보기</a></p>
 <p><a href="${base}">1면으로 돌아가기</a></p>
 </main>`;

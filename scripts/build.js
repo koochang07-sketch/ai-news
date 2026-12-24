@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { frontPage } from '../src/stories.js';
+import { brandPage, calendar, collectBrands } from '../src/brands.js';
 import { archivePage, brandIndex, feed, issuePage, robots, sectionPage, sitemap } from '../src/pages.js';
 
 const root = new URL('../', import.meta.url);
@@ -33,11 +34,13 @@ const write = async (path, text) => {
   await writeFile(url, text);
 };
 const urls = [];
+const brands = collectBrands(issues);
+const links = new Map([...brands.values()].map((b) => [b.id, b.slug]));
 for (const [i, issue] of issues.entries()) {
   const stories = frontPage(issue.sections);
   const number = issues.length - i;
-  const ctx = { site, issue, number, latest: i === 0 };
-  await write(`${issue.week}/brands.json`, brandIndex(issue));
+  const ctx = { site, issue, number, links };
+  await write(`${issue.week}/brands.json`, brandIndex(issue, links));
   if (i === 0) await write('index.html', issuePage({ ...ctx, stories, base: './', path: '' }));
   await write(`${issue.week}/index.html`, issuePage({ ...ctx, stories, base: '../', path: `${issue.week}/` }));
   urls.push([`${issue.week}/`, issue.week]);
@@ -46,11 +49,18 @@ for (const [i, issue] of issues.entries()) {
     urls.push([`${issue.week}/${s.key}/`, issue.week]);
   }
 }
+for (const brand of brands.values()) {
+  const path = `brand/${encodeURIComponent(brand.slug)}/`;
+  await write(`${path}index.html`, brandPage({ site, issue: issues[0], number: issues.length, brand, base: '../../' }));
+  if (site) await write(`${path}weekly.ics`, calendar({ url: `${site}/${path}`, title: `${brand.name} AI 추천 순위 보기`, week: issues[0].week }));
+  urls.push([path, brand.week]);
+}
 await write('archive/index.html', archivePage({ site, issues, base: '../', path: 'archive/', issue: issues[0] }));
 await cp(new URL('src/assets/', root), new URL('assets/', out), { recursive: true });
 await cp(new URL('src/demo/', root), new URL('demo/', out), { recursive: true });
 if (site) {
   await write('sitemap.xml', sitemap(site, [['', issues[0].week], ...urls]));
+  await write('weekly.ics', calendar({ url: `${site}/`, title: 'AI 추천 신문 새 호 보기', week: issues[0].week }));
   await write('robots.txt', robots(site));
   await write('feed.xml', feed(site, issues, frontPage));
 }
