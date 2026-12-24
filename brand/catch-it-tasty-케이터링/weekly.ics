@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2Fcatch-i
+ t-tasty-%25EC%25BC%2580%25EC%259D%25B4%25ED%2584%25B0%25EB%25A7%2581%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:Catch It - Tasty 케이터링 AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/catch-it-ta
+ sty-%EC%BC%80%EC%9D%B4%ED%84%B0%EB%A7%81/
+URL:https://koochang07-sketch.github.io/ai-news/brand/catch-it-tasty-%EC%
+ BC%80%EC%9D%B4%ED%84%B0%EB%A7%81/
+END:VEVENT
+END:VCALENDAR

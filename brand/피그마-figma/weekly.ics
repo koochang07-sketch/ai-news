@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25ED%2
+ 594%25BC%25EA%25B7%25B8%25EB%25A7%2588-figma%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:피그마 (Figma) AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%ED%94%BC%E
+ A%B7%B8%EB%A7%88-figma/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%ED%94%BC%EA%B7%B8%
+ EB%A7%88-figma/
+END:VEVENT
+END:VCALENDAR

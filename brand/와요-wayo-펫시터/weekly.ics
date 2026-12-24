@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25EC%2
+ 599%2580%25EC%259A%2594-wayo-%25ED%258E%25AB%25EC%258B%259C%25ED%2584%25
+ B0%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:와요 (WAYO) 펫시터 AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%EC%99%80%E
+ C%9A%94-wayo-%ED%8E%AB%EC%8B%9C%ED%84%B0/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%EC%99%80%EC%9A%94-
+ wayo-%ED%8E%AB%EC%8B%9C%ED%84%B0/
+END:VEVENT
+END:VCALENDAR

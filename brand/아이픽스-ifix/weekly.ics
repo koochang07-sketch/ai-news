@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25EC%2
+ 595%2584%25EC%259D%25B4%25ED%2594%25BD%25EC%258A%25A4-ifix%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:아이픽스 (iFix) AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%EC%95%84%E
+ C%9D%B4%ED%94%BD%EC%8A%A4-ifix/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%EC%95%84%EC%9D%B4%
+ ED%94%BD%EC%8A%A4-ifix/
+END:VEVENT
+END:VCALENDAR

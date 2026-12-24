@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2Fmicroso
+ ft-copilot-microsoft-365%25EC%259A%25A9%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:Microsoft Copilot (Microsoft 365용) AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/microsoft-c
+ opilot-microsoft-365%EC%9A%A9/
+URL:https://koochang07-sketch.github.io/ai-news/brand/microsoft-copilot-m
+ icrosoft-365%EC%9A%A9/
+END:VEVENT
+END:VCALENDAR

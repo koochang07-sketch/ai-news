@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2Fc-c%25E
+ B%25AF%25B8%25EC%2588%25A0%25ED%2595%2599%25EC%259B%2590%2F
+DTSTAMP:20261220T000000Z
+DTSTART:20261229T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:C&C미술학원 AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/c-c%EB%AF%B
+ 8%EC%88%A0%ED%95%99%EC%9B%90/
+URL:https://koochang07-sketch.github.io/ai-news/brand/c-c%EB%AF%B8%EC%88%
+ A0%ED%95%99%EC%9B%90/
+END:VEVENT
+END:VCALENDAR
