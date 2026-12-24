@@ -88,7 +88,10 @@ export function verdict(q) {
   const [top] = q.names;
   const all = q.answers.length;
   if (top.ais === 1) return `AI ${all}곳이 꺼낸 이름이 하나도 겹치지 않았습니다.`;
-  if (top.ais === all) return `AI ${all}곳이 모두 꺼낸 이름은 ${top.name}입니다.`;
+  if (top.ais === all) {
+    const n = q.names.filter((x) => x.ais === all).length; // names는 여덟까지만 담는다.
+    return `AI ${all}곳이 모두 꺼낸 이름은 ${top.name}${n === 1 ? '' : n === 8 ? ' 등 8개 이상' : ` 등 ${n}개`}입니다.`;
+  }
   return `AI ${all}곳 가운데 ${top.ais}곳이 ${top.name}의 이름을 꺼냈습니다.`;
 }
 
@@ -99,13 +102,13 @@ export const questionList = (s, base) => (s.asked?.length ? `<section class="ask
 <ul>${s.asked.map((q) => `<li><a href="${base}${questionPath(q)}">${esc(q.text)}</a><small>${esc(verdict(q))}</small></li>`).join('')}</ul>
 </section>` : '');
 
-// 1면에는 답이 똑같이 모인 질문과 완전히 갈린 질문을 셋씩, 업종이 겹치지 않게 싣는다.
+// 1면에는 답이 모인 질문과 갈린 질문을 셋씩, 업종이 겹치지 않게 싣는다. 병원은 추천처럼 읽히지 않게 1면에서 뺀다.
 export function frontQuestions(sections, base) {
-  const full = sections.flatMap((s) => (s.asked ?? []).filter((q) => q.answers.length >= 5).slice(0, 1).map((q) => ({ s, q, share: q.names[0].ais / q.answers.length })));
+  const full = sections.filter((s) => !s.key.includes('healthcare')).flatMap((s) => (s.asked ?? []).filter((q) => q.answers.length >= 5).slice(0, 1).map((q) => ({ s, q, share: q.names[0].ais / q.answers.length })));
   const list = (title, rows) => (rows.length ? `<div><h3>${title}</h3><ul>${rows.slice(0, 3).map(({ s, q }) => `<li><a href="${base}${questionPath(q)}">${esc(q.text)}</a><small>${esc(verdict(q))} ${esc(s.name)}</small></li>`).join('')}</ul></div>` : '');
   const same = list('답이 모인 질문', full.filter((x) => x.share === 1));
   const split = list('답이 갈린 질문', full.filter((x) => x.share < 0.5).sort((a, b) => a.share - b.share));
-  return same || split ? `<section class="asked" aria-labelledby="t-asked"><h2 id="t-asked">같은 말로 물어도 AI마다 답이 다릅니다</h2><div class="two">${same}${split}</div></section>` : '';
+  return same || split ? `<section class="asked" aria-labelledby="t-asked"><h2 id="t-asked">AI에게 이렇게 물었습니다</h2><div class="two">${same}${split}</div></section>` : '';
 }
 
 export function questionPage({ site, issue, number, section: s, question: q, base, links = new Map() }) {
