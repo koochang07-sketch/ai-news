@@ -1,5 +1,5 @@
 import { enough } from './wiki.js';
-import { questionList } from './questions.js';
+import { frontQuestions, questionList } from './questions.js';
 import { agreement, moves, storiesFor } from './stories.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -150,6 +150,7 @@ export function issuePage({ site, issue, number, stories, base, path, links = ne
 ${lead ? story(lead, base, issue.week, 'lead', lead.kind === 'AI와 사람' ? crossing(leadSection, base, links) : topFive(leadSection, base, links)) : ''}
 ${rest.map((s) => story(s, base, issue.week, '')).join('\n')}
 </div>
+${frontQuestions(issue.sections, base)}
 <section class="index" aria-labelledby="index-title">
 <h2 id="index-title">업종별 지면</h2>
 <label for="find">업종 이름으로 찾기</label>

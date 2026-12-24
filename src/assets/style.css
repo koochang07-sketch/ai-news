@@ -86,3 +86,4 @@ button:disabled { opacity: .5; cursor: default; }
 .asked ul, .cited, .others { list-style: none; margin: 0; padding: 0; } .asked li, .cited li, .others li { padding: 9px 0; border-bottom: 1px solid var(--hair); }
 .answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; border-top: 1px solid var(--line); } .answers section { padding: 14px 0; border-bottom: 1px solid var(--hair); min-width: 0; } .answers h3 { font-size: 16px; color: var(--soft); margin: 0 0 4px; } .answers ol { margin: 0; padding-left: 1.4em; } .answers .same { font-weight: 700; }
 @media (max-width: 900px) { .answers { grid-template-columns: 1fr 1fr; } } @media (max-width: 480px) { .answers { grid-template-columns: 1fr; } }
+.asked h3 { font-size: 16px; color: var(--soft); margin: 6px 0 0; }

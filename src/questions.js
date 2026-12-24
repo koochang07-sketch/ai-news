@@ -21,15 +21,24 @@ export function trimResult({ question, week_start: week, models, responses }) {
       cited.set(url, row);
     }
   }
+  // 여러 AI가 읽은 글이 먼저, 나머지는 AI마다 하나씩 돌아가며 싣는다.
+  const all = [...cited.values()];
+  const turn = new Map();
+  for (const c of all) {
+    c.turn = turn.get(c.ais[0]) ?? 0;
+    turn.set(c.ais[0], c.turn + 1);
+  }
+  all.sort((a, b) => b.ais.length - a.ais.length || a.turn - b.turn);
   return {
     slug: question.slug,
     text: question.text,
     week,
+    names: tally(ok).slice(0, 8),
     answers: ok.map((r) => ({
       ai: names.get(r.model_id) ?? r.model_id,
       brands: [...r.entities].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).slice(0, 5).map((e) => ({ id: e.id, name: e.name })),
     })),
-    cited: [...cited.values()].sort((a, b) => b.ais.length - a.ais.length).slice(0, 8),
+    cited: all.slice(0, 8).map(({ turn: _, ...c }) => c),
   };
 }
 
@@ -59,23 +68,24 @@ export async function fetchQuestions(client, issue, { each = 3, log = () => {} }
   return { week: issue.week, sections };
 }
 
-// 이름마다 다섯 안에 꺼낸 AI 수. 같으면 먼저 꺼낸 쪽이 앞선다.
-export function tally(q) {
+// 답변 전체에서 이름마다 꺼낸 AI 수. 같으면 앞에서 꺼낸 쪽이 먼저다.
+function tally(responses) {
   const rows = new Map();
-  for (const a of q.answers) {
-    a.brands.forEach((b, i) => {
-      const row = rows.get(b.id) ?? { ...b, ais: 0, first: 0, place: 0 };
+  for (const r of responses) {
+    for (const [id, e] of new Map(r.entities.toReversed().map((x) => [x.id, x]))) {
+      const row = rows.get(id) ?? { id, name: e.name, ais: 0, place: 0 };
       row.ais++;
-      row.place += i;
-      if (i === 0) row.first++;
-      rows.set(b.id, row);
-    });
+      row.place += e.rank ?? 99;
+      rows.set(id, row);
+    }
   }
-  return [...rows.values()].sort((a, b) => b.ais - a.ais || b.first - a.first || a.place / a.ais - b.place / b.ais);
+  return [...rows.values()]
+    .sort((a, b) => b.ais - a.ais || a.place / a.ais - b.place / b.ais)
+    .map(({ place, ...row }) => row);
 }
 
 export function verdict(q) {
-  const [top] = tally(q);
+  const [top] = q.names;
   const all = q.answers.length;
   if (top.ais === 1) return `AI ${all}곳이 꺼낸 이름이 하나도 겹치지 않았습니다.`;
   if (top.ais === all) return `AI ${all}곳이 모두 꺼낸 이름은 ${top.name}입니다.`;
@@ -89,8 +99,17 @@ export const questionList = (s, base) => (s.asked?.length ? `<section class="ask
 <ul>${s.asked.map((q) => `<li><a href="${base}${questionPath(q)}">${esc(q.text)}</a><small>${esc(verdict(q))}</small></li>`).join('')}</ul>
 </section>` : '');
 
+// 1면에는 답이 똑같이 모인 질문과 완전히 갈린 질문을 셋씩, 업종이 겹치지 않게 싣는다.
+export function frontQuestions(sections, base) {
+  const full = sections.flatMap((s) => (s.asked ?? []).filter((q) => q.answers.length >= 5).slice(0, 1).map((q) => ({ s, q, share: q.names[0].ais / q.answers.length })));
+  const list = (title, rows) => (rows.length ? `<div><h3>${title}</h3><ul>${rows.slice(0, 3).map(({ s, q }) => `<li><a href="${base}${questionPath(q)}">${esc(q.text)}</a><small>${esc(verdict(q))} ${esc(s.name)}</small></li>`).join('')}</ul></div>` : '');
+  const same = list('답이 모인 질문', full.filter((x) => x.share === 1));
+  const split = list('답이 갈린 질문', full.filter((x) => x.share < 0.5).sort((a, b) => a.share - b.share));
+  return same || split ? `<section class="asked" aria-labelledby="t-asked"><h2 id="t-asked">같은 말로 물어도 AI마다 답이 다릅니다</h2><div class="two">${same}${split}</div></section>` : '';
+}
+
 export function questionPage({ site, issue, number, section: s, question: q, base, links = new Map() }) {
-  const rows = tally(q);
+  const rows = q.names;
   const all = q.answers.length;
   const name = (b) => (links.has(b.id) ? `<a href="${base}brand/${encodeURIComponent(links.get(b.id))}/">${esc(b.name)}</a>` : esc(b.name));
   const shared = new Set(rows.filter((r) => r.ais > 1).map((r) => r.id));
@@ -106,7 +125,7 @@ export function questionPage({ site, issue, number, section: s, question: q, bas
 <div class="answers">
 ${q.answers.map((a) => `<section><h3>${esc(a.ai)}</h3><ol>${a.brands.map((b) => `<li${shared.has(b.id) ? ' class="same"' : ''}>${name(b)}</li>`).join('')}</ol></section>`).join('\n')}
 </div>
-<p class="note">답변 한 번에서 앞에 나온 다섯까지입니다. 굵은 이름은 AI 두 곳 이상이 꺼냈습니다.</p>
+<p class="note">답변 한 번에서 앞에 나온 다섯까지입니다. 여러 AI가 꺼낸 이름은 굵게 적었습니다.</p>
 <div class="two">
 <section class="part"><h2>여러 AI가 꺼낸 이름</h2>
 ${shared.size ? `<ol class="bars">${rows.filter((r) => r.ais > 1).slice(0, 8).map((r) => `<li>${name(r)}<i style="width:${Math.round((r.ais / all) * 100)}%"></i><small>AI ${all}곳 중 ${r.ais}곳</small></li>`).join('')}</ol>` : '<p>두 곳 이상이 함께 꺼낸 이름이 없습니다.</p>'}
@@ -130,5 +149,5 @@ ${others.length ? `<h2>같은 업종의 다른 질문</h2><ul class="others">${o
 
 export const questionCard = (issue, q) => cardHtml({
   issue, kind: 'AI에게 물은 말', title: q.text,
-  rows: tally(q).slice(0, 5).map((r) => ({ ...r, rank: `AI ${r.ais}곳` })),
+  rows: q.names.slice(0, 5).map((r) => ({ ...r, rank: `AI ${r.ais}곳` })),
 });

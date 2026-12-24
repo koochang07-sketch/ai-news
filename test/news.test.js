@@ -4,7 +4,7 @@ import { createClient, fetchIssue, pickCategories, trim } from '../src/api.js';
 import { agreement, frontPage, moves, storiesFor } from '../src/stories.js';
 import { fetchWiki } from '../src/wiki.js';
 import { brandPage, calendar, collectBrands, history } from '../src/brands.js';
-import { fetchQuestions, pickQuestions, questionPage, tally, trimResult, verdict } from '../src/questions.js';
+import { fetchQuestions, pickQuestions, questionPage, trimResult, verdict } from '../src/questions.js';
 import { issuePage, sectionPage } from '../src/pages.js';
 
 const r = (id, rank, previous_rank) => ({ id, slug: id, name: id, rank, score: 100 - rank, previous_rank });
@@ -223,9 +223,18 @@ test('질문 답변은 이름과 인용 주소만 남기고 원문은 버린다'
   assert.ok(!JSON.stringify(q).includes('답변 원문'));
   assert.equal(q.answers.length, 3);
   assert.deepEqual(q.cited.map((c) => [c.url, c.ais.length]), [['https://a.example/1', 3]]);
-  assert.deepEqual(tally(q).map((x) => [x.name, x.ais]), [['B', 3], ['A', 2]]);
+  assert.deepEqual(q.names.map((x) => [x.name, x.ais]), [['B', 3], ['A', 2]]);
   assert.equal(verdict(q), 'AI 3곳이 모두 꺼낸 이름은 B입니다.');
   assert.match(verdict(trimResult(answer('q', '2026-12-20', [['A'], ['B'], ['C']]))), /하나도 겹치지/);
+});
+
+test('인용한 글은 AI마다 돌아가며 싣고, 다섯 밖에서 꺼낸 이름도 센다', () => {
+  const raw = answer('q', '2026-12-20', [['A', 'B', 'C', 'D', 'E', 'F'], ['F'], ['G']]);
+  raw.responses.forEach((r, i) => { r.citations = [0, 1, 2].map((n) => ({ url: `https://s${i}.example/${n}`, domain: `s${i}.example`, title: '글' })); });
+  const q = trimResult(raw);
+  assert.deepEqual(q.cited.slice(0, 3).map((c) => c.domain), ['s0.example', 's1.example', 's2.example']);
+  assert.deepEqual([q.names[0].name, q.names[0].ais], ['F', 2]);
+  assert.equal(q.answers[0].brands.length, 5);
 });
 
 test('다른 주의 답변과 답한 AI가 셋이 안 되는 질문은 싣지 않는다', async () => {
