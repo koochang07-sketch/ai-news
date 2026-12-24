@@ -81,10 +81,21 @@ const was = ([, rank, before], compared) => {
   if (before == null) return `${rank}위, 지난주에는 없던 이름`;
   return before === rank ? `${rank}위, 지난주와 같음` : `${rank}위, 지난주 ${before}위`;
 };
+// 순위 자료에 영문으로만 있는 이름을 한글로 적어도 찾는다.
+const hangul = {
+  챗지피티: 'chatgpt', 지피티: 'gpt', 챗: 'chat', 클로드: 'claude', 제미나이: 'gemini', 코파일럿: 'copilot', 퍼플렉시티: 'perplexity', 딥시크: 'deepseek',
+  노션: 'notion', 슬랙: 'slack', 지라: 'jira', 줌: 'zoom', 미로: 'miro', 피그잼: 'figjam', 포토샵: 'photoshop', 일러스트레이터: 'illustrator', 어도비: 'adobe', 미리캔버스: 'miricanvas',
+  구글: 'google', 유튜브: 'youtube', 스포티파이: 'spotify', 티빙: 'tving', 웨이브: 'wavve', 애플: 'apple', 맥북: 'macbook', 삼성: 'samsung', 갤럭시: 'galaxy', 다이슨: 'dyson',
+  샤넬: 'chanel', 구찌: 'gucci', 디올: 'dior', 에르메스: 'hermès', 버버리: 'burberry', 파타고니아: 'patagonia', 살로몬: 'salomon', 아크테릭스: "arc'teryx", 크림: 'kream',
+  틴더: 'tinder', 로블록스: 'roblox', 원신: 'genshin', 스트라바: 'strava', 세타필: 'cetaphil', 에스트라: 'aestura', 하이네켄: 'heineken', 기네스: 'guinness', 벤츠: 'mercedes-benz', 렉서스: 'lexus',
+  트립닷컴: 'trip.com', 익스피디아: 'expedia', 원티드: 'wanted', 네이버페이: 'naverpay', 에스파: 'aespa', 트와이스: 'twice', 제니: 'jennie', 리사: 'lisa',
+};
+const spelled = (q) => Object.entries(hangul).reduce((t, [ko, en]) => t.replaceAll(ko, en), q);
 const search = (brands, text) => {
   const q = plain(text);
-  const same = brands.filter(([n]) => plain(n) === q);
-  return same.length ? same : brands.filter(([n]) => plain(n).includes(q));
+  const terms = [...new Set([q, spelled(q)])];
+  const same = brands.filter(([n]) => terms.includes(plain(n)));
+  return same.length ? same : brands.filter(([n]) => terms.some((t) => plain(n).includes(t)));
 };
 
 // 1면: 모든 업종에서 찾는다.
@@ -122,7 +133,7 @@ if (ask) {
     }
     const hits = file.flatMap((s) => search(s.brands, text).map((b) => ({ s, b }))).sort((x, y) => x.b[1] - y.b[1]);
     if (!hits.length) {
-      const p = el('p', `이번 호 업종 ${file.length}개의 30위 안에 '${text}'은(는) 없습니다. `);
+      const p = el('p', `'${text}': 이번 호 업종 ${file.length}개의 30위 안에 없습니다. `);
       p.append(el('a', '우리 업종 지면을 골라', { href: '#index-title' }), ' AI가 어떤 사이트를 읽는지 확인해 보세요.');
       return answer.replaceChildren(p);
     }

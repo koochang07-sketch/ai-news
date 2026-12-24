@@ -1,5 +1,5 @@
 // 브랜드 지면. 업종마다 10위 안과 기사에 나온 이름만 만든다. 순위 전체를 다시 나눠 주지 않기 위해서다.
-import { cardHtml, cardPath, change, checkSites, day, esc, layout, masthead, md, siteSearch, source } from './pages.js';
+import { brandSource, cardHtml, cardPath, change, checkSites, day, esc, layout, masthead, md, siteSearch, source } from './pages.js';
 import { frontPage, moves, storiesFor } from './stories.js';
 import { enough } from './wiki.js';
 
@@ -29,7 +29,7 @@ export function collectBrands(issues) {
         let slug = address(r);
         if (!slug || taken.has(slug)) slug = `${slug || 'brand'}-${String(r.id).slice(0, 8)}`;
         taken.add(slug);
-        brands.set(r.id, { id: r.id, slug, name: r.name, seen: [] });
+        brands.set(r.id, { id: r.id, slug, from: r.slug, name: r.name, seen: [] });
       }
     }
   }
@@ -147,6 +147,7 @@ ${rows.map((r) => `<tr><td>${md(r.week)}</td><td>${esc(r.section)}</td><td>${r.r
 </section>
 </div>
 </div>
+<p><a href="${esc(brandSource(brand.from, main.section.key))}">GenRank.com에서 이 이름의 질문별 순위 보기</a></p>
 <p><a href="${base}${brand.week}/${encodeURIComponent(main.section.key)}/">${esc(main.section.name)} 지면 보기</a></p>
 <p><a href="${base}">1면으로 돌아가기</a></p>
 </main>`;
@@ -155,7 +156,7 @@ ${rows.map((r) => `<tr><td>${md(r.week)}</td><td>${esc(r.section)}</td><td>${r.r
     card: cardPath('brand', brand.slug),
     title: `${brand.name}, AI는 얼마나 추천할까? ${place} | AI 추천 신문`,
     description: `${brand.name}: ${sentence(main)} AI별로 이름이 나온 답변 수와 AI가 인용한 사이트를 ${day(brand.week)} 주 자료로 봅니다.`,
-    data: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${brand.name} AI 추천`, about: { '@type': 'Thing', name: brand.name }, dateModified: brand.week, isBasedOn: source(main.section.key) },
+    data: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${brand.name} AI 추천`, about: { '@type': 'Thing', name: brand.name }, dateModified: brand.week, isBasedOn: brandSource(brand.from, main.section.key) },
   });
 }
 

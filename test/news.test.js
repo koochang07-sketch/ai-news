@@ -194,6 +194,7 @@ test('브랜드 지면에 원본 링크와 측정 주가 있고 이름의 HTML�
   assert.match(html, /www\.genrank\.com\/ko-kr\/c\/shoes/);
   assert.match(html, /12월 20일 주 측정/);
   assert.match(html, /canonical" href="https:\/\/a\.example\/ai-news\/brand\/x\//);
+  assert.match(html, /www\.genrank\.com\/ko-kr\/e\/x"/);
 });
 
 test('달력 알림은 다음 화요일 아침부터 매주이고 줄이 75바이트를 넘지 않는다', () => {
@@ -253,5 +254,6 @@ test('질문 지면에 원본 링크와 측정 주가 있고 글 제목의 HTML�
   assert.match(html, /www\.genrank\.com\/ko-kr\/c\/shoes/);
   assert.match(html, /12월 20일 주 측정/);
   assert.match(html, /canonical" href="https:\/\/a\.example\/ai-news\/q\/q\//);
+  assert.match(html, /www\.genrank\.com\/ko-kr\/q\/q"/);
   assert.match(sectionPage({ issue, number: 1, section: s, base: '../../', path: 'x/' }), /href="\.\.\/\.\.\/q\/q\/"/);
 });

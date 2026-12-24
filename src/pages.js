@@ -11,6 +11,11 @@ export const day = (iso) => {
 export const md = (iso) => day(iso).replace(/^\d+년 /, '');
 export const source = (key) => key.startsWith('sample-') ? 'https://www.genrank.com/ko-kr' : `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
 
+// 질문과 브랜드는 GenRank.com에 저마다 지면이 있다. 예시 자료는 실제 지면이 없으므로 첫 화면으로 잇는다.
+const original = (kind) => (slug, key) => slug && !key.startsWith('sample-') ? `https://www.genrank.com/ko-kr/${kind}/${encodeURIComponent(slug)}` : source(key);
+export const questionSource = original('q');
+export const brandSource = original('e');
+
 export const cardPath = (week, key = 'front') => `cards/${week}/${encodeURIComponent(key)}.png`;
 
 // 공유 이미지로 찍을 1200x630 화면. scripts/cards.js가 크롬으로 찍는다.
@@ -166,8 +171,15 @@ ${issue.sections.map((s) => {
 </main>`;
   return layout({
     site, issue, base, path, body,
-    title: `${NAME} ${day(issue.week)}호: ${lead?.title ?? '이번 주 추천 변화'}`,
-    description: `이번 주 AI들이 추천을 바꾼 브랜드. ${stories.slice(0, 3).map((s) => s.title).join(' · ')}`,
+    // 첫 화면과 그 호의 주소는 내용이 같아서 제목과 설명을 달리한다.
+    title: path ? `${NAME} ${day(issue.week)}호: ${lead?.title ?? '이번 주 추천 변화'}` : `${NAME}: 이번 주 AI가 추천을 바꾼 브랜드`,
+    description: path
+      ? `이번 주 AI들이 추천을 바꾼 브랜드. ${stories.slice(0, 3).map((s) => s.title).join(' · ')}`
+      : `AI ${ais}곳에 추천을 물어 업종 ${issue.sections.length}개에서 지난주와 달라진 브랜드를 매주 싣습니다. 우리 브랜드 순위도 찾아봅니다. 자료 출처: GenRank.com`,
+    data: {
+      '@context': 'https://schema.org', '@type': path ? 'PublicationIssue' : 'WebSite', name: NAME, ...(path && { issueNumber: number, datePublished: issue.week }),
+      ...(site && { url: `${site}/${path}` }), inLanguage: 'ko', isBasedOn: 'https://www.genrank.com/ko-kr',
+    },
   });
 }
 

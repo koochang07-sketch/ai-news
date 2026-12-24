@@ -1,5 +1,5 @@
 // 질문 지면: 같은 질문에 AI마다 무엇을 먼저 꺼냈는지, 무엇을 읽고 답했는지 보여 준다.
-import { cardHtml, cardPath, esc, layout, masthead, md, source } from './pages.js';
+import { cardHtml, cardPath, esc, layout, masthead, md, questionSource, source } from './pages.js';
 
 // 순위 점수가 높은 질문부터. 지역이 붙은 질문과 끝난 질문은 뺀다.
 export const pickQuestions = (questions, max) => questions
@@ -128,7 +128,7 @@ export function questionPage({ site, issue, number, section: s, question: q, bas
 <div class="answers">
 ${q.answers.map((a) => `<section><h3>${esc(a.ai)}</h3><ol>${a.brands.map((b) => `<li${shared.has(b.id) ? ' class="same"' : ''}>${name(b)}</li>`).join('')}</ol></section>`).join('\n')}
 </div>
-<p class="note">답변 한 번에서 앞에 나온 다섯까지입니다. 여러 AI가 꺼낸 이름은 굵게 적었습니다.</p>
+<p class="note">답변 한 번에서 앞에 나온 다섯까지입니다. 여섯째부터 나온 이름은 여기 없어도 아래 ‘AI 몇 곳’에는 셉니다. 여러 AI가 꺼낸 이름은 굵게 적었습니다.</p>
 <div class="two">
 <section class="part"><h2>여러 AI가 꺼낸 이름</h2>
 ${shared.size ? `<ol class="bars">${rows.filter((r) => r.ais > 1).slice(0, 8).map((r) => `<li>${name(r)}<i style="width:${Math.round((r.ais / all) * 100)}%"></i><small>AI ${all}곳 중 ${r.ais}곳</small></li>`).join('')}</ol>` : '<p>두 곳 이상이 함께 꺼낸 이름이 없습니다.</p>'}
@@ -139,7 +139,7 @@ ${q.cited.length ? `<p>이 질문에서 추천받고 싶다면, 이 글들이 �
 </section>
 </div>
 ${others.length ? `<h2>같은 업종의 다른 질문</h2><ul class="others">${others.map((x) => `<li><a href="${base}${questionPath(x)}">${esc(x.text)}</a></li>`).join('')}</ul>` : ''}
-<p class="from"><a href="${source(s.key)}">GenRank.com에서 답변 원문 보기</a> · ${md(q.week)} 주 측정</p>
+<p class="from"><a href="${questionSource(q.slug, s.key)}">GenRank.com에서 이 질문의 답변 원문 보기</a> · <a href="${source(s.key)}">업종 원본</a> · ${md(q.week)} 주 측정</p>
 <p><a href="${base}${issue.week}/${encodeURIComponent(s.key)}/">${esc(s.name)} 지면 보기</a> · <a href="${base}">1면으로 돌아가기</a></p>
 </main>`;
   return layout({
@@ -147,6 +147,7 @@ ${others.length ? `<h2>같은 업종의 다른 질문</h2><ul class="others">${o
     card: cardPath('q', q.slug),
     title: `${q.text} AI ${all}곳의 답 | AI 추천 신문`,
     description: share,
+    data: { '@context': 'https://schema.org', '@type': 'WebPage', name: q.text, description: verdict(q), dateModified: q.week, inLanguage: 'ko', isBasedOn: questionSource(q.slug, s.key) },
   });
 }
 
