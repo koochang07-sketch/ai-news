@@ -1,22 +1,23 @@
 // 공유 이미지 만들기: 지면마다 1200x630 화면을 크롬으로 찍어 dist/cards에 둔다. build 다음에 돌린다.
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { frontPage, storiesFor } from '../src/stories.js';
+import { brandCard, collectBrands } from '../src/brands.js';
+import { readIssues } from '../src/issues.js';
 import { cardHtml, cardPath } from '../src/pages.js';
 
 const run = promisify(execFile);
 const chrome = process.env.CHROME ?? 'google-chrome';
-const dir = new URL('../data/issues/', import.meta.url);
 const out = new URL('../dist/', import.meta.url);
 const work = await mkdtemp(join(tmpdir(), 'cards-'));
 
 const jobs = [];
-for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json'))) {
-  const issue = JSON.parse(await readFile(new URL(f, dir), 'utf8'));
+const issues = await readIssues();
+for (const issue of issues) {
   await mkdir(new URL(`cards/${issue.week}/`, out), { recursive: true });
   const [lead] = frontPage(issue.sections);
   jobs.push([cardPath(issue.week), cardHtml({
@@ -28,6 +29,8 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json'))) {
     jobs.push([cardPath(issue.week, s.key), cardHtml({ issue, kind: s.name, title: top?.title ?? `${s.name}, 큰 변화 없음`, rows: s.rankings })]);
   }
 }
+await mkdir(new URL('cards/brand/', out), { recursive: true });
+for (const brand of collectBrands(issues).values()) jobs.push([cardPath('brand', brand.slug), brandCard(brand)]);
 
 const shoot = async (worker) => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {

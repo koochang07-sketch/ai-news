@@ -51,7 +51,7 @@ jobs:
     needs: fetch
     if: ${{ !github.event.repository.private }} # 비공개 저장소에서는 자료만 읽고 멈춘다.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25 # 공유 이미지를 550장쯤 찍는다.
     permissions:
       contents: write
     steps:

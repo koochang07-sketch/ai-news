@@ -1,28 +1,16 @@
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { readIssues } from '../src/issues.js';
 import { frontPage } from '../src/stories.js';
 import { brandPage, calendar, collectBrands } from '../src/brands.js';
 import { archivePage, brandIndex, feed, issuePage, robots, sectionPage, sitemap } from '../src/pages.js';
 
 const root = new URL('../', import.meta.url);
-const real = new URL('data/issues/', root);
-const names = existsSync(real) ? (await readdir(real)).filter((f) => f.endsWith('.json')).sort() : [];
 const useSample = process.argv.includes('--sample');
-if (!names.length && !useSample) {
+const issues = await readIssues({ sample: useSample });
+if (!issues.length) {
   console.error('실제 자료가 없습니다. npm run fetch를 먼저 돌리거나, 화면만 볼 때는 npm run build -- --sample');
   process.exit(1);
 }
-const dir = useSample ? new URL('data/sample/', root) : real;
-const files = useSample ? (await readdir(dir)).sort() : names;
-const issues = [];
-for (const f of files) issues.push(JSON.parse(await readFile(new URL(f, dir), 'utf8')));
-for (const issue of issues) {
-  const file = new URL(`data/wiki/${issue.week}.json`, root);
-  if (useSample || !existsSync(file)) continue;
-  const { from, to, sections } = JSON.parse(await readFile(file, 'utf8'));
-  for (const s of issue.sections) if (sections[s.key]) s.wiki = { from, to, rows: sections[s.key] };
-}
-issues.reverse();
 
 const site = (process.env.SITE_URL ?? '').replace(/\/$/, '');
 const out = new URL('dist/', root);

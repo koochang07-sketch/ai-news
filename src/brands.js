@@ -1,5 +1,5 @@
 // 브랜드 지면. 업종마다 10위 안과 기사에 나온 이름만 만든다. 순위 전체를 다시 나눠 주지 않기 위해서다.
-import { change, checkSites, day, esc, layout, masthead, md, cardPath, siteSearch, source } from './pages.js';
+import { cardHtml, cardPath, change, checkSites, day, esc, layout, masthead, md, siteSearch, source } from './pages.js';
 import { frontPage, moves, storiesFor } from './stories.js';
 import { enough } from './wiki.js';
 
@@ -97,6 +97,17 @@ ${at >= 0 ? `<h3>사람들은 얼마나 찾아 읽었나</h3>
 </section>`;
 };
 
+// 공유 이미지: 순위표에서 이 이름과 바로 위아래 이름을 보여 준다.
+export function brandCard(brand) {
+  const { issue, section: s, now } = brand.latest[0];
+  const at = now ? s.rankings.findIndex((r) => r.rank === now.rank && r.name === now.name) : -1;
+  const from = Math.max(0, Math.min(at - 1, s.rankings.length - 3));
+  return cardHtml({
+    issue, kind: s.name, title: `${brand.name}, ${now ? `AI 추천 ${now.rank}위` : 'AI 추천 100위 밖'}`,
+    rows: s.rankings.slice(from, from + 3), mark: at < 0 ? '' : now.name,
+  });
+}
+
 export function brandPage({ site, issue, number, brand, base }) {
   const path = `brand/${encodeURIComponent(brand.slug)}/`;
   const [main] = brand.latest;
@@ -141,7 +152,7 @@ ${rows.map((r) => `<tr><td>${md(r.week)}</td><td>${esc(r.section)}</td><td>${r.r
 </main>`;
   return layout({
     site, issue, base, path, body, type: 'article', week: brand.week,
-    card: cardPath(brand.week, main.section.key),
+    card: cardPath('brand', brand.slug),
     title: `${brand.name}, AI는 얼마나 추천할까? ${place} | AI 추천 신문`,
     description: `${brand.name}: ${sentence(main)} AI별로 이름이 나온 답변 수와 AI가 인용한 사이트를 ${day(brand.week)} 주 자료로 봅니다.`,
     data: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${brand.name} AI 추천`, about: { '@type': 'Thing', name: brand.name }, dateModified: brand.week, isBasedOn: source(main.section.key) },

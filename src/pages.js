@@ -13,7 +13,7 @@ export const source = (key) => key.startsWith('sample-') ? 'https://www.genrank.
 export const cardPath = (week, key = 'front') => `cards/${week}/${encodeURIComponent(key)}.png`;
 
 // 공유 이미지로 찍을 1200x630 화면. scripts/cards.js가 크롬으로 찍는다.
-export function cardHtml({ issue, kind, title, rows = [] }) {
+export function cardHtml({ issue, kind, title, rows = [], mark }) {
   return `<!doctype html><html lang="ko"><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung">
 <style>
@@ -25,12 +25,13 @@ header b{font:400 50px/1 'Song Myung',serif}
 h1{font:400 58px/1.2 'Song Myung',serif;margin:6px 0 20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 ol{list-style:none;padding:0;border-top:1px solid #8a938c}
 li{padding:7px 0;border-bottom:1px solid #c5cac3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-li b{display:inline-block;width:44px}
+li b{display:inline-block;min-width:44px;margin-right:12px}
+.mark{color:#b3261e;font-weight:700}
 footer{position:absolute;right:56px;bottom:20px;font-size:21px}
 </style>
 <header><b>${NAME}</b><span>${day(issue.week)}</span></header>
 <p class="kind">${esc(kind)}</p><h1>${esc(title)}</h1>
-<ol>${rows.slice(0, 3).map((r) => `<li><b>${r.rank}</b>${esc(r.name)}</li>`).join('')}</ol>
+<ol>${rows.slice(0, 3).map((r) => `<li${r.name === mark ? ' class="mark"' : ''}><b>${r.rank}</b>${esc(r.name)}</li>`).join('')}</ol>
 <footer>출처: GenRank.com</footer></html>`;
 }
 
