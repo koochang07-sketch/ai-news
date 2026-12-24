@@ -11,6 +11,10 @@ on:
         description: GenRank 자료를 새로 읽기
         type: boolean
         default: true
+      wiki:
+        description: 위키백과 조회수를 새로 읽기
+        type: boolean
+        default: true
 concurrency:
   group: publish
 jobs:
@@ -33,6 +37,7 @@ jobs:
           MAX_SECTIONS: 48 # 참가자 한도(분당 30회, 하루 1,000회) 기준
           GENRANK_PER_MINUTE: 25
       - name: 위키백과 조회수 읽기
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.wiki }}
         continue-on-error: true # 못 읽으면 비교 없이 낸다.
         run: npm run wiki
       - name: 이번 호 자료 저장
@@ -40,7 +45,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data
-          git diff --cached --quiet || (git commit -m "자료: 이번 호" && git push)
+          git diff --cached --quiet || (git commit -m "자료: 이번 호" && git pull --rebase origin main && git push)
   deploy:
     name: 내보내기
     needs: fetch
