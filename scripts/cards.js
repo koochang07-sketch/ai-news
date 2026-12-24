@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { frontPage, storiesFor } from '../src/stories.js';
 import { brandCard, collectBrands } from '../src/brands.js';
 import { readIssues } from '../src/issues.js';
+import { questionCard } from '../src/questions.js';
 import { cardHtml, cardPath } from '../src/pages.js';
 
 const run = promisify(execFile);
@@ -27,6 +28,14 @@ for (const issue of issues) {
   for (const s of issue.sections) {
     const [top] = storiesFor(s).sort((a, b) => b.weight - a.weight);
     jobs.push([cardPath(issue.week, s.key), cardHtml({ issue, kind: s.name, title: top?.title ?? `${s.name}, 큰 변화 없음`, rows: s.rankings })]);
+  }
+}
+await mkdir(new URL('cards/q/', out), { recursive: true });
+const asked = new Set();
+for (const issue of issues) {
+  for (const q of issue.sections.flatMap((s) => s.asked ?? [])) {
+    if (!asked.has(q.slug)) jobs.push([cardPath('q', q.slug), questionCard(issue, q)]);
+    asked.add(q.slug);
   }
 }
 await mkdir(new URL('cards/brand/', out), { recursive: true });

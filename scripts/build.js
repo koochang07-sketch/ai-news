@@ -2,6 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { readIssues } from '../src/issues.js';
 import { frontPage } from '../src/stories.js';
 import { brandPage, calendar, collectBrands } from '../src/brands.js';
+import { questionPage, questionPath } from '../src/questions.js';
 import { archivePage, brandIndex, feed, issuePage, robots, sectionPage, sitemap } from '../src/pages.js';
 
 const root = new URL('../', import.meta.url);
@@ -24,6 +25,7 @@ const write = async (path, text) => {
 const urls = [];
 const brands = collectBrands(issues);
 const links = new Map([...brands.values()].map((b) => [b.id, b.slug]));
+const asked = new Set(); // 질문 주소는 호가 바뀌어도 같다. 새 호의 답이 옛 답을 대신한다.
 for (const [i, issue] of issues.entries()) {
   const stories = frontPage(issue.sections);
   const number = issues.length - i;
@@ -35,6 +37,12 @@ for (const [i, issue] of issues.entries()) {
   for (const s of issue.sections) {
     await write(`${issue.week}/${s.key}/index.html`, sectionPage({ ...ctx, section: s, base: '../../', path: `${issue.week}/${s.key}/` }));
     urls.push([`${issue.week}/${s.key}/`, issue.week]);
+    for (const question of s.asked ?? []) {
+      if (asked.has(question.slug)) continue;
+      asked.add(question.slug);
+      await write(`${questionPath(question)}index.html`, questionPage({ ...ctx, section: s, question, base: '../../' }));
+      urls.push([questionPath(question), question.week]);
+    }
   }
 }
 for (const brand of brands.values()) {

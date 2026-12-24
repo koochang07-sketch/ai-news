@@ -4,6 +4,7 @@ import { createClient, fetchIssue, pickCategories, trim } from '../src/api.js';
 import { agreement, frontPage, moves, storiesFor } from '../src/stories.js';
 import { fetchWiki } from '../src/wiki.js';
 import { brandPage, calendar, collectBrands, history } from '../src/brands.js';
+import { fetchQuestions, pickQuestions, questionPage, tally, trimResult, verdict } from '../src/questions.js';
 import { issuePage, sectionPage } from '../src/pages.js';
 
 const r = (id, rank, previous_rank) => ({ id, slug: id, name: id, rank, score: 100 - rank, previous_rank });
@@ -199,4 +200,49 @@ test('달력 알림은 다음 화요일 아침부터 매주이고 줄이 75바�
   const ics = calendar({ url: `https://a.example/${encodeURIComponent('가나다라마바사아자차카타파하')}/`, title: '긴 이름, 확인', week: '2026-12-20' });
   assert.match(ics, /DTSTART:20261229T000000Z/);
   assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+});
+
+const answer = (slug, week, picks) => ({
+  question: { slug, text: `${slug} 추천해 줘` }, week_start: week,
+  models: picks.map((_, i) => ({ model_id: `m${i}`, name: `AI ${i}` })),
+  responses: picks.map((names, i) => ({
+    model_id: `m${i}`, status: names ? 'ok' : 'error', response_text: '답변 원문',
+    entities: (names ?? []).map((name, n) => ({ id: name, name, rank: n + 1 })),
+    citations: [{ url: 'https://a.example/1', domain: 'a.example', title: '<i>글' }, { url: 'javascript:alert(1)', domain: 'x', title: 'x' }],
+  })),
+});
+
+test('질문은 점수순으로 고르고 끝난 질문과 지역 질문은 뺀다', () => {
+  const q = (slug, score, over = {}) => ({ slug, status: 'active', region_id: null, weeks_measured: 2, rank: { score }, ...over });
+  const list = [q('a', 1), q('b', 9), q('c', 99, { status: 'retired' }), q('d', 98, { region_id: 'seoul' }), q('e', 97, { weeks_measured: 0 }), q('f', 5, { rank: null })];
+  assert.deepEqual(pickQuestions(list, 2).map((x) => x.slug), ['b', 'a']);
+});
+
+test('질문 답변은 이름과 인용 주소만 남기고 원문은 버린다', () => {
+  const q = trimResult(answer('q', '2026-12-20', [['A', 'B'], ['B', 'A'], ['B'], null]));
+  assert.ok(!JSON.stringify(q).includes('답변 원문'));
+  assert.equal(q.answers.length, 3);
+  assert.deepEqual(q.cited.map((c) => [c.url, c.ais.length]), [['https://a.example/1', 3]]);
+  assert.deepEqual(tally(q).map((x) => [x.name, x.ais]), [['B', 3], ['A', 2]]);
+  assert.equal(verdict(q), 'AI 3곳이 모두 꺼낸 이름은 B입니다.');
+  assert.match(verdict(trimResult(answer('q', '2026-12-20', [['A'], ['B'], ['C']]))), /하나도 겹치지/);
+});
+
+test('다른 주의 답변과 답한 AI가 셋이 안 되는 질문은 싣지 않는다', async () => {
+  const results = [answer('a', '2026-12-20', [['A'], ['A'], ['B']]), answer('b', '2026-12-13', [['A'], ['A'], ['B']]), answer('c', '2026-12-20', [['A'], ['A']])];
+  const client = { get: async (path) => (path.endsWith('/questions') ? { questions: ['a', 'b', 'c'].map((slug) => ({ slug, status: 'active', weeks_measured: 1 })) } : { results }) };
+  const { sections } = await fetchQuestions(client, { week: '2026-12-20', sections: [{ key: 'x' }, { key: 'y' }] });
+  assert.deepEqual(Object.entries(sections).map(([k, v]) => [k, v.map((x) => x.slug)]), [['x', ['a']]]);
+});
+
+test('질문 지면에 원본 링크와 측정 주가 있고 글 제목의 HTML은 글자로 나온다', () => {
+  const question = trimResult(answer('q', '2026-12-20', [['A'], ['A'], ['B']]));
+  const s = section({ asked: [question] });
+  const issue = { week: '2026-12-20', sections: [s] };
+  const html = questionPage({ site: 'https://a.example/ai-news', issue, number: 1, section: s, question, base: '../../' });
+  assert.ok(!html.includes('<i>글'));
+  assert.match(html, /www\.genrank\.com\/ko-kr\/c\/shoes/);
+  assert.match(html, /12월 20일 주 측정/);
+  assert.match(html, /canonical" href="https:\/\/a\.example\/ai-news\/q\/q\//);
+  assert.match(sectionPage({ issue, number: 1, section: s, base: '../../', path: 'x/' }), /href="\.\.\/\.\.\/q\/q\/"/);
 });

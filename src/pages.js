@@ -1,4 +1,5 @@
 import { enough } from './wiki.js';
+import { questionList } from './questions.js';
 import { agreement, moves, storiesFor } from './stories.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -226,6 +227,7 @@ export function sectionPage({ site, issue, number, section: s, base, path, links
 <p class="intro">${esc(lead?.body ?? '지난주와 순위가 거의 같습니다.')}</p>
 <p class="tools"><button type="button" data-pin="${esc(s.key)}" data-name="${esc(s.name)}">내 업종으로 두기</button>
 <button type="button" data-share="${esc(share)}">이 지면 공유</button></p>
+${questionList(s, base)}
 ${check(s, m, base, links)}
 <div class="columns">
 <section aria-labelledby="t-rank">

@@ -15,6 +15,10 @@ on:
         description: 위키백과 조회수를 새로 읽기
         type: boolean
         default: true
+      questions:
+        description: 질문별 답변을 새로 읽기
+        type: boolean
+        default: true
 concurrency:
   group: publish
 jobs:
@@ -36,6 +40,13 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GEN_RANK_APIKEY || secrets.GENRANK_API_KEY }}
           MAX_SECTIONS: 48 # 참가자 한도(분당 30회, 하루 1,000회) 기준
           GENRANK_PER_MINUTE: 25
+      - name: 질문별 답변 읽기
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.questions }}
+        continue-on-error: true # 못 읽으면 질문 지면 없이 낸다.
+        run: npm run questions
+        env:
+          GENRANK_API_KEY: ${{ secrets.GEN_RANK_APIKEY || secrets.GENRANK_API_KEY }}
+          GENRANK_PER_MINUTE: 25
       - name: 위키백과 조회수 읽기
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.wiki }}
         continue-on-error: true # 못 읽으면 비교 없이 낸다.
@@ -51,7 +62,7 @@ jobs:
     needs: fetch
     if: ${{ !github.event.repository.private }} # 비공개 저장소에서는 자료만 읽고 멈춘다.
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # 공유 이미지를 550장쯤 찍는다.
+    timeout-minutes: 25 # 공유 이미지를 700장쯤 찍는다.
     permissions:
       contents: write
     steps:

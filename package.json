@@ -10,6 +10,7 @@
   "scripts": {
     "fetch": "node scripts/fetch.js",
     "wiki": "node scripts/wiki.js",
+    "questions": "node scripts/questions.js",
     "sample": "node scripts/sample.js",
     "build": "node scripts/build.js",
     "test": "node --test",
