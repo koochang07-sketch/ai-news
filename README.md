@@ -32,6 +32,24 @@
 
 화면은 2026년 12월 20일 호입니다.
 
+## 확인할 곳
+
+**지면마다 제목, 설명, 공유 그림이 다릅니다.** 12월 20일 호를 빌드한 700장을 세어 보니 제목 700개, 설명 700개가 모두 달랐고 공유 그림은 698개입니다(1면, 이번 호, 지난 호 목록만 같은 그림을 씁니다). 검색 엔진이 읽는 주소 698개는 [sitemap.xml](https://koochang07-sketch.github.io/ai-news/sitemap.xml)에 있습니다.
+
+| 지면 | 열리는 주소 | 제목 |
+|---|---|---|
+| 업종 | [/2026-12-20/places-healthcare/](https://koochang07-sketch.github.io/ai-news/2026-12-20/places-healthcare/) | 병원 및 클리닉 AI 추천 순위 2026년 12월 20일호 |
+| 질문 | [/q/korean-films-all-time-ko/](https://koochang07-sketch.github.io/ai-news/q/korean-films-all-time-ko/) | 역대 최고의 한국 영화는? AI 6곳의 답 |
+| 브랜드 | [/brand/오징어-게임/](https://koochang07-sketch.github.io/ai-news/brand/%EC%98%A4%EC%A7%95%EC%96%B4-%EA%B2%8C%EC%9E%84/) | 오징어 게임, AI는 얼마나 추천할까? K-드라마 AI 추천 1위 |
+
+**주마다 새로 읽습니다.** [publish.yml](.github/workflows/publish.yml)이 월요일과 화요일 07:20(한국 시간)에 새 주를 읽어 `data/issues/`에 저장하고 새 호를 냅니다. 화면은 저장한 자료로만 만들어서 방문자가 와도 API를 부르지 않습니다.
+
+**못 읽었을 때.** 한도에 걸리면 기다렸다 다시 읽고, 한 업종을 못 읽으면 나머지로 냅니다([test/news.test.js](test/news.test.js)). 찾는 이름이 없으면 '이번 호 업종 48개의 30위 안에 없습니다'라고 알립니다.
+
+**화면.** 종이색 바탕에 먹색 글자, 표시는 빨강과 파랑 둘만 씁니다. 제목은 송명, 본문은 고운바탕입니다. 그라데이션, 그림자, 둥근 상자, 이모지는 없습니다. 단추와 입력 칸은 높이 46픽셀 이상이고, 폭 600픽셀 아래에서는 한 줄로 접힙니다.
+
+![컴퓨터에서 본 1면](docs/desktop.png)
+
 ## 만드는 방법
 
 `GenRank API v2 → data/issues/날짜.json → 정적 HTML`
