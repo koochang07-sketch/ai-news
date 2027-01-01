@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25EC%2
+ 598%25A4%25EA%25B0%2580%25EB%258B%2589%25EB%25A7%2598-organic-mom%2F
+DTSTAMP:20261227T000000Z
+DTSTART:20270105T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:오가닉맘 (Organic Mom) AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%EC%98%A4%E
+ A%B0%80%EB%8B%89%EB%A7%98-organic-mom/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%EC%98%A4%EA%B0%80%
+ EB%8B%89%EB%A7%98-organic-mom/
+END:VEVENT
+END:VCALENDAR

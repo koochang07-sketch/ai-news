@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25ED%2
+ 58F%25B4%25EB%25B0%2594%25EC%2585%258B%2F
+DTSTAMP:20261227T000000Z
+DTSTART:20270105T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:폴바셋 AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%ED%8F%B4%E
+ B%B0%94%EC%85%8B/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%ED%8F%B4%EB%B0%94%
+ EC%85%8B/
+END:VEVENT
+END:VCALENDAR

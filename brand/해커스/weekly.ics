@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Chucheon Sinmun//KO
+BEGIN:VEVENT
+UID:https%3A%2F%2Fkoochang07-sketch.github.io%2Fai-news%2Fbrand%2F%25ED%2
+ 595%25B4%25EC%25BB%25A4%25EC%258A%25A4%2F
+DTSTAMP:20261227T000000Z
+DTSTART:20270105T000000Z
+DURATION:PT10M
+RRULE:FREQ=WEEKLY
+SUMMARY:해커스 AI 추천 순위 보기
+DESCRIPTION:https://koochang07-sketch.github.io/ai-news/brand/%ED%95%B4%E
+ C%BB%A4%EC%8A%A4/
+URL:https://koochang07-sketch.github.io/ai-news/brand/%ED%95%B4%EC%BB%A4%
+ EC%8A%A4/
+END:VEVENT
+END:VCALENDAR
