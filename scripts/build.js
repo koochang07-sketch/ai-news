@@ -29,7 +29,7 @@ const asked = new Set(); // 질문 주소는 호가 바뀌어도 같다. 새 호
 for (const [i, issue] of issues.entries()) {
   const stories = frontPage(issue.sections);
   const number = issues.length - i;
-  const ctx = { site, issue, number, links };
+  const ctx = { site, issue, before: issues[i + 1], number, links };
   await write(`${issue.week}/brands.json`, brandIndex(issue, links));
   if (i === 0) await write('index.html', issuePage({ ...ctx, stories, base: './', path: '' }));
   await write(`${issue.week}/index.html`, issuePage({ ...ctx, stories, base: '../', path: `${issue.week}/` }));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, fetchIssue, pickCategories, trim } from '../src/api.js';
-import { agreement, frontPage, moves, storiesFor } from '../src/stories.js';
+import { agreement, findings, frontPage, moves, storiesFor } from '../src/stories.js';
 import { fetchWiki } from '../src/wiki.js';
 import { brandPage, calendar, collectBrands, history } from '../src/brands.js';
 import { fetchQuestions, pickQuestions, questionPage, trimResult, verdict } from '../src/questions.js';
@@ -256,4 +256,19 @@ test('질문 지면에 원본 링크와 측정 주가 있고 글 제목의 HTML�
   assert.match(html, /canonical" href="https:\/\/a\.example\/ai-news\/q\/q\//);
   assert.match(html, /www\.genrank\.com\/ko-kr\/q\/q"/);
   assert.match(sectionPage({ issue, number: 1, section: s, base: '../../', path: 'x/' }), /href="\.\.\/\.\.\/q\/q\/"/);
+});
+
+test('첫 호부터 실은 업종을 먼저 싣고 모자라면 채운다', () => {
+  const c = (key, questions) => ({ key, level: 2, parent_key: '', questions, brands: 20, leaders: [{}] });
+  const list = [c('a', 9), c('b', 8), c('old', 1)];
+  assert.deepEqual(pickCategories(list, 2, ['old', '없어진-업종']).map((x) => x.key), ['old', 'a']);
+  assert.deepEqual(pickCategories(list, 9, ['old']).map((x) => x.key).sort(), ['a', 'b', 'old']);
+});
+
+test('합쳐야 보이는 사실은 센 값만 쓰고 모자라면 싣지 않는다', () => {
+  assert.deepEqual(findings({ sections: [section()] }), []);
+  const many = (first) => ({ sections: [1, 2, 3, 4, 5].map((i) => section({ key: `s${i}`, ...(first && i < 3 && { rankings: [r('A', 1, 2), r('B', 2, 1)] }) })) });
+  const list = findings(many(true), many());
+  assert.deepEqual(list.map((f) => [f.n, f.of]), [[5, 5], [2, 5]]);
+  assert.deepEqual(list[1].links.map((l) => l.key), ['s1', 's2']);
 });

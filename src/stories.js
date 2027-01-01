@@ -92,6 +92,33 @@ export function storiesFor(section) {
   return out;
 }
 
+// 업종을 모두 합쳐야 보이는 사실. 센 값만 쓰고, 셀 것이 모자라면 싣지 않는다.
+export function findings(issue, before) {
+  const out = [];
+  const link = (s) => ({ key: s.key, name: s.name });
+  const agreed = issue.sections.map((s) => ({ s, a: agreement(s) })).filter(({ a }) => a.of >= 4);
+  if (agreed.length >= 5) {
+    const all = agreed.filter(({ a }) => a.agree === a.of);
+    const split = agreed.filter(({ a }) => a.agree < a.of).sort((x, y) => x.a.agree / x.a.of - y.a.agree / y.a.of);
+    out.push({ n: split.length, of: agreed.length, title: 'AI마다 가장 많이 꺼낸 이름이 갈렸습니다',
+      body: `모든 AI가 같은 이름을 꺼낸 업종은 ${all.length}개뿐입니다. AI 한 곳에만 물으면 다른 AI의 1순위를 놓칩니다.`, see: '가장 많이 갈린 곳', links: split.slice(0, 3).map(({ s }) => link(s)) });
+  }
+  const read = issue.sections.filter((s) => enough(s.wiki?.rows) && s.wiki.rows.some((r) => r.rank === 1)); // AI 1위의 문서가 있어야 견줄 수 있다
+  if (read.length >= 5) {
+    const apart = read.filter((s) => s.wiki.rows[0].rank !== 1);
+    out.push({ n: apart.length, of: read.length, title: '사람들이 가장 많이 읽은 이름은 AI 1위가 아니었습니다',
+      body: 'AI 1위의 한국어 위키백과 문서가 있는 업종만 견줬습니다. AI가 먼저 꺼내는 이름과 사람들이 찾아 읽는 이름은 다릅니다.', see: '순서가 가장 먼 곳', links: [...apart].sort((x, y) => y.wiki.rows[0].rank - x.wiki.rows[0].rank).slice(0, 3).map(link) });
+  }
+  const now = new Map(issue.sections.map((s) => [s.key, s]));
+  const fresh = (before?.sections ?? []).filter((s) => moves(s).comparable && s.rankings[0]?.previous_rank > 1 && now.has(s.key));
+  if (fresh.length >= 3) {
+    const lost = fresh.filter((s) => now.get(s.key).rankings[0]?.id !== s.rankings[0].id);
+    out.push({ n: lost.length, of: fresh.length, title: '지난주에 새로 오른 1위가 한 주 만에 내려왔습니다',
+      body: `${fresh.length - lost.length}곳은 1위를 지켰습니다. 새로 1위가 되어도 한 주 더 보고 알리는 편이 안전합니다.`, see: lost.length ? '내려온 곳' : '지킨 곳', links: (lost.length ? lost : fresh).slice(0, 3).map(link) });
+  }
+  return out;
+}
+
 // 같은 업종이나 같은 종류의 기사가 1면을 채우지 않도록, 업종은 돌아가며 싣고 한 종류는 3개까지만 싣는다.
 export function frontPage(sections, max = 9, perKind = 3) {
   const left = sections.map((s) => storiesFor(s).sort((a, b) => b.weight - a.weight));

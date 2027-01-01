@@ -1,6 +1,6 @@
 import { enough } from './wiki.js';
 import { frontQuestions, questionList } from './questions.js';
-import { agreement, moves, storiesFor } from './stories.js';
+import { agreement, findings, moves, storiesFor } from './stories.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const NAME = 'AI 추천 신문';
@@ -132,7 +132,20 @@ export const brandIndex = (issue, links = new Map()) => JSON.stringify(issue.sec
   brands: s.rankings.filter((r) => r.rank <= 30).map((r) => [r.name, r.rank, r.previous_rank, links.get(r.id)]),
 })));
 
-export function issuePage({ site, issue, number, stories, base, path, links = new Map() }) {
+const found = (list, base, week) => list.length ? `<section class="found" aria-labelledby="found-title">
+<h2 id="found-title">업종을 모두 합쳐야 보이는 것</h2>
+<ol>${list.map((f) => `<li><p class="count"><b>${f.n}</b><span>업종 ${f.of}개 가운데</span></p><div><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p>
+<p class="from">${f.links.length ? `${esc(f.see)}: ${f.links.map((l) => `<a href="${base}${week}/${encodeURIComponent(l.key)}/">${esc(l.name)}</a>`).join(', ')} · ` : ''}<a href="https://www.genrank.com/ko-kr">GenRank.com</a> ${md(week)} 주 측정</p></div></li>`).join('\n')}</ol>
+</section>` : '';
+
+// 첫 화면에서 눌러 바로 써 볼 이름. 이번 주에 순위가 바뀌었고 지면이 있는 이름만 고른다.
+const samples = (stories, issue, links) => {
+  const names = stories.map((s) => issue.sections.find((x) => x.key === s.key)?.rankings.find((r) => s.ids[0] === r.id && links.has(r.id))?.name).filter(Boolean);
+  const list = [...new Set(names)].slice(0, 3);
+  return list.length ? `<p class="try">눌러 보기: ${list.map((n) => `<button type="button" data-try="${esc(n)}">${esc(n)}</button>`).join(' ')}</p>` : '';
+};
+
+export function issuePage({ site, issue, before, number, stories, base, path, links = new Map() }) {
   const [lead, ...rest] = stories;
   const changed = issue.sections.filter((s) => moves(s).comparable && s.rankings[0]?.previous_rank > 1).length;
   const compared = issue.sections.filter((s) => moves(s).comparable).length;
@@ -148,6 +161,7 @@ export function issuePage({ site, issue, number, stories, base, path, links = ne
 <form class="ask" data-ask="${base}${issue.week}/" data-root="${base}" role="search">
 <label for="brand">우리 브랜드는 이번 주 몇 위일까요?</label>
 <div><input id="brand" type="search" autocomplete="off" placeholder="브랜드 이름"><button>순위 보기</button></div>
+${samples(stories, issue, links)}
 <div data-answer aria-live="polite"></div>
 </form>
 <section class="mine" data-mine aria-live="polite" hidden></section>
@@ -155,6 +169,7 @@ export function issuePage({ site, issue, number, stories, base, path, links = ne
 ${lead ? story(lead, base, issue.week, 'lead', lead.kind === 'AI와 사람' ? crossing(leadSection, base, links) : topFive(leadSection, base, links)) : ''}
 ${rest.map((s) => story(s, base, issue.week, '')).join('\n')}
 </div>
+${found(findings(issue, before), base, issue.week)}
 ${frontQuestions(issue.sections, base)}
 <section class="index" aria-labelledby="index-title">
 <h2 id="index-title">업종별 지면</h2>

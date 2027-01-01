@@ -87,3 +87,10 @@ button:disabled { opacity: .5; cursor: default; }
 .answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; border-top: 1px solid var(--line); } .answers section { padding: 14px 0; border-bottom: 1px solid var(--hair); min-width: 0; } .answers h3 { font-size: 16px; color: var(--soft); margin: 0 0 4px; } .answers ol { margin: 0; padding-left: 1.4em; } .answers .same { font-weight: 700; }
 @media (max-width: 900px) { .answers { grid-template-columns: 1fr 1fr; } } @media (max-width: 480px) { .answers { grid-template-columns: 1fr; } }
 .asked h3 { font-size: 16px; color: var(--soft); margin: 6px 0 0; }
+
+.try { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.found { margin: 34px 0; } .found > h2 { font: 400 28px/1.3 'Song Myung', serif; margin: 0 0 8px; }
+.found ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .found li { display: grid; grid-template-columns: 170px 1fr; gap: 0 24px; padding: 16px 0; border-bottom: 1px solid var(--hair); align-items: start; }
+.found p { margin: 0; } .found h3 { font: 700 21px/1.4 'Gowun Batang', serif; margin: 0 0 4px; }
+.count b { display: block; font: 400 72px/1 'Song Myung', serif; color: var(--red); } .count span { color: var(--soft); font-size: 15px; } .found .from { margin-top: 8px; }
+@media (max-width: 600px) { .found li { grid-template-columns: 92px 1fr; gap: 0 14px; } .count b { font-size: 52px; } .found h3 { font-size: 19px; } }

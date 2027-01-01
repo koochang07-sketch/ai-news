@@ -39,15 +39,17 @@ export function createClient({ key, perMinute = 10, fetchImpl = fetch, wait = sl
 }
 
 // 질문이 많고 브랜드가 충분한 업종부터. 상위 업종과 그 하위 업종은 답이 겹치므로 하나만 싣는다.
-export function pickCategories(categories, max) {
+// keep는 첫 호부터 실어 온 업종이다. 먼저 싣는다. 업종이 주마다 바뀌면 '내 업종'과 브랜드 기록이 끊긴다.
+export function pickCategories(categories, max, keep = []) {
+  const kept = keep.map((key) => categories.find((c) => c.key === key && c.leaders?.length)).filter(Boolean).slice(0, max);
   const picked = [];
-  const taken = new Set();
+  const taken = new Set(kept.flatMap((c) => [c.key, c.parent_key]));
   const sorted = categories
     .filter((c) => c.brands >= 10 && c.leaders?.length)
     .sort((a, b) => b.level - a.level || b.questions - a.questions || a.key.localeCompare(b.key));
   for (const c of sorted) {
     if (taken.has(c.key)) {
-      taken.add(c.parent_key);
+      if (c.parent_key) taken.add(c.parent_key);
       continue;
     }
     picked.push(c);
@@ -59,8 +61,9 @@ export function pickCategories(categories, max) {
     const field = c.key.split('-').slice(0, 2).join('-');
     fields.set(field, [...(fields.get(field) ?? []), c]);
   }
-  const mixed = [];
-  for (let i = 0; mixed.length < Math.min(max, picked.length); i++) {
+  const mixed = [...kept];
+  const size = Math.min(max, kept.length + picked.length);
+  for (let i = 0; mixed.length < size; i++) {
     for (const list of fields.values()) if (list[i] && mixed.length < max) mixed.push(list[i]);
   }
   return mixed;
@@ -77,11 +80,11 @@ export function trim(section) {
   };
 }
 
-export async function fetchIssue(client, { max = 24, log = () => {} } = {}) {
+export async function fetchIssue(client, { max = 24, keep = [], log = () => {} } = {}) {
   const { categories } = await client.get('/categories');
   const sections = [];
   const skipped = [];
-  for (const c of pickCategories(categories, max)) {
+  for (const c of pickCategories(categories, max, keep)) {
     const path = `/categories/${encodeURIComponent(c.key)}`;
     try {
       const now = await client.get(`${path}/rankings`, { limit: 100 });

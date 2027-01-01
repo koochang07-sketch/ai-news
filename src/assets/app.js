@@ -30,8 +30,12 @@ if (box && mine) {
     a.textContent = `내 업종 ${mine.name}, 이번 주 ${li.querySelector('.first').textContent}`;
     p.append(a);
     box.append(p);
-    box.hidden = false;
+  } else {
+    const p = document.createElement('p');
+    p.textContent = `내 업종 ${mine.name}: 이번 호에는 없습니다. 맨 아래 지난 호에서 볼 수 있습니다.`;
+    box.append(p);
   }
+  box.hidden = false;
 }
 
 const pin = document.querySelector('[data-pin]');
@@ -121,6 +125,10 @@ if (ask) {
       box.hidden = false;
     });
   }
+  for (const b of ask.querySelectorAll('[data-try]')) b.addEventListener('click', () => {
+    input.value = b.dataset.try;
+    ask.requestSubmit();
+  });
   ask.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = input.value.trim();
